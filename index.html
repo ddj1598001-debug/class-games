@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>광천중 수학 게임</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: #FFFFFF; color: #222222;
+    min-height: 100vh; padding: 48px 20px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 32px; margin-bottom: 8px; }
+  .sub { color: #666; margin-bottom: 32px; }
+  .tag {
+    display: inline-block; background: #FDE5E1; color: #222222;
+    padding: 4px 12px; border-radius: 999px; font-size: 14px; margin-bottom: 16px;
+  }
+  .list { display: grid; gap: 12px; }
+  .card {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #F7F7F7; border: 1px solid #E6E6E6; border-radius: 14px;
+    padding: 18px 20px; text-decoration: none; color: #222222;
+  }
+  .card:hover { border-color: #EF6F5E; }
+  .card .name { font-size: 18px; font-weight: 700; }
+  .card .desc { font-size: 14px; color: #666; margin-top: 4px; }
+  .card .go {
+    background: #EF6F5E; color: #222222; font-weight: 700;
+    padding: 8px 16px; border-radius: 10px; white-space: nowrap;
+  }
+  .empty {
+    background: #F7F7F7; border: 1px dashed #E6E6E6; border-radius: 14px;
+    padding: 40px 20px; text-align: center; color: #666;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="tag">광천중학교 수학</span>
+  <h1>수업 게임 모음</h1>
+  <p class="sub">게임을 골라 시작하세요.</p>
+  <div class="list" id="list"></div>
+</div>
+<script>
+  // 새 게임을 만들면 여기에 한 줄씩 추가합니다.
+  // 예: { name: "정수 방탈출", desc: "중1 · 정수와 유리수", path: "integer-escape/" }
+  const games = [];
+
+  const list = document.getElementById("list");
+  if (games.length === 0) {
+    list.innerHTML = '<div class="empty">아직 등록된 게임이 없어요.<br>곧 첫 게임이 올라옵니다!</div>';
+  } else {
+    games.forEach(function (g) {
+      const a = document.createElement("a");
+      a.className = "card";
+      a.href = g.path;
+      a.innerHTML = '<div><div class="name">' + g.name + '</div><div class="desc">' + g.desc + '</div></div><span class="go">시작</span>';
+      list.appendChild(a);
+    });
+  }
+</script>
+</body>
+</html>
