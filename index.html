@@ -3,186 +3,312 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>중학교 수학 게임</title>
+<title>중학교 수학 수업 게임 모음</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-    background: #FFFFFF; color: #222222;
-    min-height: 100vh; padding: 48px 20px;
+  :root{
+    --ink:#222222; --sub:#6B5B58; --p:#EF6F5E; --pl:#FDE5E1; --pll:#FFF4F1;
+    --card:#FFFFFF; --line:#F3D6D0; --box:#F7F7F7;
   }
-  .wrap { max-width: 760px; margin: 0 auto; }
-  h1 { font-size: 32px; margin-bottom: 8px; }
-  .sub { color: #666; margin-bottom: 28px; }
-  .tag {
-    display: inline-block; background: #FDE5E1; color: #222222;
-    padding: 4px 12px; border-radius: 999px; font-size: 14px; margin-bottom: 16px;
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);
+    background:linear-gradient(160deg,#FFF8F6 0%,#FDE9E4 55%,#FAD9D2 100%) fixed;min-height:100vh;
   }
+  .bh{font-family:"Black Han Sans",sans-serif;font-weight:400;letter-spacing:.3px}
+  button{font-family:inherit;color:var(--ink);cursor:pointer}
 
-  /* 학년 탭 */
-  .grades { display: flex; gap: 8px; margin-bottom: 16px; }
-  .grade-btn {
-    flex: 1; padding: 14px 0; font-size: 18px; font-weight: 700;
-    background: #F7F7F7; color: #222222; border: 1px solid #E6E6E6;
-    border-radius: 12px; cursor: pointer; font-family: inherit;
+  /* ── 왼쪽 메뉴 ── */
+  .side{
+    position:fixed;inset:0 auto 0 0;width:232px;padding:22px 16px;
+    background:rgba(255,255,255,.72);backdrop-filter:blur(8px);border-right:1px solid var(--line);
+    display:flex;flex-direction:column;gap:18px;z-index:5
   }
-  .grade-btn.on { background: #EF6F5E; border-color: #EF6F5E; }
+  .logo{display:flex;align-items:center;gap:10px;padding:0 6px}
+  .logo .mark{width:42px;height:42px;border-radius:12px;background:var(--p);display:grid;place-items:center;font-size:22px}
+  .logo small{display:block;font-size:10px;letter-spacing:1.5px;color:var(--sub);font-weight:700}
+  .logo b{font-size:17px}
+  .cat-title{font-size:11px;letter-spacing:1.5px;color:var(--sub);font-weight:700;padding:0 8px}
+  .nav{display:flex;flex-direction:column;gap:4px}
+  .nav button{
+    display:flex;justify-content:space-between;align-items:center;text-align:left;
+    border:0;background:transparent;border-radius:12px;padding:11px 12px;font-size:15px;font-weight:700
+  }
+  .nav button:hover{background:var(--pll)}
+  .nav button.on{background:var(--p)}
+  .nav .n{font-size:12px;font-weight:700;background:#fff;border-radius:999px;padding:1px 8px;min-width:24px;text-align:center}
+  .visit{margin-top:auto;background:var(--pl);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+  .visit span{font-size:12px;font-weight:700;color:var(--sub)}
+  .visit b{font-size:20px}
+  .side .note{font-size:11.5px;line-height:1.6;color:var(--sub);padding:0 4px}
 
-  /* 단원 칩 */
-  .units { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 28px; }
-  .unit-btn {
-    padding: 7px 14px; font-size: 14px; background: #FFFFFF; color: #222222;
-    border: 1px solid #E6E6E6; border-radius: 999px; cursor: pointer; font-family: inherit;
+  /* ── 본문 ── */
+  main{margin-left:232px;padding:28px 32px 60px;max-width:1240px}
+  .hero{
+    background:linear-gradient(120deg,#FFFFFF 0%,#FFF1EE 100%);border:1px solid var(--line);
+    border-radius:24px;padding:28px 32px;display:flex;justify-content:space-between;align-items:center;gap:20px;
+    box-shadow:0 10px 30px rgba(239,111,94,.10);margin-bottom:28px
   }
-  .unit-btn.on { background: #FDE5E1; border-color: #EF6F5E; font-weight: 700; }
-  .unit-btn .cnt { color: #888; font-size: 12px; margin-left: 2px; }
+  .hero small{font-size:11px;letter-spacing:2px;color:var(--p);font-weight:900}
+  .hero h1{font-size:34px;line-height:1.25;margin:6px 0 10px}
+  .hero p{color:var(--sub);line-height:1.7;font-size:14.5px;max-width:640px}
+  .hero .pill{display:inline-block;margin-top:12px;background:var(--pl);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700}
+  .hero .art{font-size:76px;width:130px;height:130px;border-radius:30px;background:var(--pl);display:grid;place-items:center;flex-shrink:0}
 
-  /* 단원별 묶음 */
-  .section { margin-bottom: 28px; }
-  .section h2 {
-    font-size: 16px; font-weight: 700; margin-bottom: 10px;
-    padding-left: 10px; border-left: 4px solid #EF6F5E;
+  .head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+  .head h2{font-size:22px}
+  .units{display:flex;flex-wrap:wrap;gap:6px}
+  .units button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 13px;font-size:13px;font-weight:700}
+  .units button.on{background:var(--pl);border-color:var(--p)}
+  .units .c{color:#9a8581;font-size:11px;margin-left:3px}
+
+  .sec{margin:22px 0 10px;font-size:16px;font-weight:900;display:flex;align-items:center;gap:8px}
+  .sec::before{content:"";width:5px;height:18px;border-radius:3px;background:var(--p)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;
+    display:flex;flex-direction:column;gap:12px;box-shadow:0 6px 18px rgba(239,111,94,.08);transition:transform .15s,box-shadow .15s
   }
-  .list { display: grid; gap: 10px; }
-  .card {
-    display: flex; justify-content: space-between; align-items: center; gap: 12px;
-    background: #F7F7F7; border: 1px solid #E6E6E6; border-radius: 14px;
-    padding: 16px 20px; text-decoration: none; color: #222222;
+  .card:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(239,111,94,.16)}
+  .qr{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;place-items:center;cursor:zoom-in;aspect-ratio:1/1}
+  .qr canvas,.qr img{width:100%!important;height:auto!important;max-width:100%}
+  .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{background:var(--pl);border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700}
+  .card h3{font-size:17px;line-height:1.35}
+  .card p{font-size:13px;color:var(--sub);line-height:1.6;flex:1}
+  .acts{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;align-items:center}
+  .acts .views{font-size:12.5px;font-weight:700;color:var(--sub);padding:0 6px;white-space:nowrap}
+  .acts button,.acts a{
+    border:1px solid var(--line);background:#fff;border-radius:10px;min-height:38px;font-size:13px;font-weight:700;
+    display:grid;place-items:center;text-decoration:none;color:var(--ink)
   }
-  .card:hover { border-color: #EF6F5E; }
-  .card .name { font-size: 18px; font-weight: 700; }
-  .card .desc { font-size: 14px; color: #666; margin-top: 4px; }
-  .card .go {
-    background: #EF6F5E; color: #222222; font-weight: 700;
-    padding: 8px 16px; border-radius: 10px; white-space: nowrap;
-  }
-  .empty {
-    background: #F7F7F7; border: 1px dashed #E6E6E6; border-radius: 14px;
-    padding: 40px 20px; text-align: center; color: #666; line-height: 1.6;
+  .acts a.go{background:var(--p);border-color:var(--p)}
+  .empty{background:rgba(255,255,255,.7);border:1px dashed var(--line);border-radius:18px;padding:44px 20px;text-align:center;color:var(--sub);line-height:1.7}
+
+  /* QR 크게 보기 */
+  .modal{position:fixed;inset:0;background:rgba(34,34,34,.55);display:none;place-items:center;z-index:20}
+  .modal.show{display:grid}
+  .modal .box{background:#fff;border-radius:24px;padding:28px;text-align:center;max-width:92vw}
+  .modal h3{font-size:24px;margin-bottom:14px}
+  .modal #bigQr{display:grid;place-items:center}
+  .modal .url{margin-top:12px;font-size:13px;color:var(--sub);word-break:break-all}
+  .modal button{margin-top:16px;border:0;background:var(--p);border-radius:12px;padding:10px 22px;font-size:15px;font-weight:700}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+  .toast.show{opacity:1}
+
+  /* 휴대폰 */
+  @media (max-width:820px){
+    .side{position:static;width:auto;flex-direction:column;border-right:0;border-bottom:1px solid var(--line);padding:14px}
+    .nav{flex-direction:row;overflow-x:auto}
+    .nav button{white-space:nowrap}
+    .side .note,.cat-title{display:none}
+    .visit{margin-top:0}
+    main{margin-left:0;padding:18px 14px 40px}
+    .hero{padding:20px}
+    .hero h1{font-size:26px}
+    .hero .art{display:none}
   }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <span class="tag">중학교 수학</span>
-  <h1>수업 게임 모음</h1>
-  <p class="sub">학년과 단원을 골라 게임을 시작하세요.</p>
 
-  <div class="grades" id="grades"></div>
-  <div class="units" id="units"></div>
+<aside class="side">
+  <div class="logo">
+    <div class="mark">🧮</div>
+    <div><small>MATH CLASS GAMES</small><b class="bh">수학 수업 게임</b></div>
+  </div>
+  <div>
+    <div class="cat-title">CATEGORY</div>
+    <nav class="nav" id="nav"></nav>
+  </div>
+  <div class="visit"><span>누적 방문</span><b id="visits">-</b></div>
+  <div class="note">카드의 QR을 누르면 크게 볼 수 있어요. TV에 띄워 학생들이 바로 찍게 해 보세요.</div>
+</aside>
+
+<main>
+  <section class="hero">
+    <div>
+      <small>MIDDLE SCHOOL MATH · CLASS GAMES</small>
+      <h1 class="bh">중학교 수학<br>수업 게임 모음</h1>
+      <p>수업 시간에 바로 쓸 수 있는 참여형 수학 게임을 모았습니다. 선생님 화면에서 방을 만들고 QR을 띄우면, 학생은 휴대폰으로 들어와 참여하고 결과는 선생님 화면에 실시간으로 모입니다.</p>
+      <span class="pill">✨ 학년과 단원을 골라 필요한 게임을 찾아보세요</span>
+    </div>
+    <div class="art">🎲</div>
+  </section>
+
+  <div class="head">
+    <h2 class="bh" id="title">전체</h2>
+    <div class="units" id="units"></div>
+  </div>
   <div id="content"></div>
-</div>
+</main>
 
-<script>
+<div class="modal" id="modal">
+  <div class="box">
+    <h3 class="bh" id="mTitle"></h3>
+    <div id="bigQr"></div>
+    <div class="url" id="mUrl"></div>
+    <button id="mClose">닫기</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+  import { db, ref, get } from "./firebase-config.js";
+  import { runTransaction } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+
   // ─────────────────────────────────────────────
   // 게임 목록: 새 게임을 만들면 여기에 한 줄씩 추가합니다.
+  //   id    : 영어 이름 (조회수 저장용, 바꾸지 않기)
   //   grade : 1, 2, 3 (학년)
-  //   unit  : 1 ~ 6 (단원 번호) 또는 "all" (단원 총정리·학년 전체)
+  //   unit  : 1 ~ 6 (단원 번호) 또는 "all" (총정리)
   //   name  : 게임 이름
-  //   desc  : 짧은 설명
-  //   path  : 게임 폴더 주소 (예: "g1-u2-integer-quiz/")
-  // 예: { grade: 1, unit: 2, name: "정수 방탈출", desc: "정수와 유리수의 계산", path: "g1-u2-escape/" },
+  //   desc  : 소개 · 수업 활용 방법
+  //   path  : 게임 폴더 주소
   // ─────────────────────────────────────────────
-  var games = [
-    { grade: 1, unit: 3, name: "짜장면을 찾아라!", desc: "좌표평면 · 좌표를 말해 숨은 짜장면 찾기 (1:1 대결)", path: "g1-u3-jjajang/" },
-    { grade: 1, unit: 6, name: "반응속도 테스트", desc: "자료의 정리 · 내 반응속도로 자료 정리하기", path: "g1-u6-reaction/" },
-    { grade: 1, unit: "all", name: "수학 연구소 탈출", desc: "중1 수학 방탈출 · 캐릭터를 움직이며 6개 방 탈출 (방마다 다른 문제)", path: "g1-all-escape/" },
-    { grade: 3, unit: 6, name: "반응속도 측정 게임", desc: "통계 · 반응속도로 표준편차 구하기", path: "g3-u6-reaction-sd/" }
+  const games = [
+    { id: "g1-u3-jjajang", grade: 1, unit: 3, name: "짜장면을 찾아라!",
+      desc: "좌표평면에 숨긴 짜장면을 친구와 번갈아 좌표를 불러 찾는 1:1 대결이에요. 짜장면 상하좌우에는 짬뽕이 있어 힌트가 됩니다. 컴퓨터와 연습할 수도 있어요.",
+      path: "g1-u3-jjajang/" },
+    { id: "g1-u6-reaction", grade: 1, unit: 6, name: "반응속도 테스트",
+      desc: "내 반응속도를 5번 재서 반 전체 기록을 모으면, 선생님 화면에 도수분포표·히스토그램·도수분포다각형이 실시간으로 그려져요.",
+      path: "g1-u6-reaction/" },
+    { id: "g1-all-escape", grade: 1, unit: "all", name: "수학 연구소 탈출",
+      desc: "캐릭터를 움직이며 6개 방(소인수분해~통계)의 물건에 숨은 문제를 풀고 탈출하는 방탈출이에요. 방 번호마다 다른 문제가 나오고, 진행 상황이 선생님 화면에 실시간으로 떠요.",
+      path: "g1-all-escape/" },
+    { id: "g3-u6-reaction-sd", grade: 3, unit: 6, name: "반응속도 측정 게임",
+      desc: "반응속도를 5번 재고 평균·분산·표준편차를 직접 계산해 봐요. 반 친구들 기록을 표준편차 순으로 비교하며 '고르게 빠른 사람'을 찾아요.",
+      path: "g3-u6-reaction-sd/" },
   ];
 
   // 단원 이름 (비워 두면 "1단원"처럼 번호만 표시)
-  // 예: unitNames[1][2] = "정수와 유리수";
-  var unitNames = {
-    1: {},
-    2: {},
-    3: {}
-  };
+  const unitNames = { 1: {}, 2: {}, 3: {} };
 
-  var UNITS = [1, 2, 3, 4, 5, 6, "all"];
-  var state = { grade: 1, unit: "every" };   // "every" = 단원 전체 보기
-
-  function unitLabel(grade, unit) {
-    if (unit === "all") return "총정리";
-    var n = unitNames[grade] && unitNames[grade][unit];
-    return n ? unit + "단원 · " + n : unit + "단원";
-  }
-
-  function esc(s) {
-    return String(s).replace(/[&<>"]/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
-    });
-  }
+  const UNITS = [1, 2, 3, 4, 5, 6, "all"];
+  const GRADES = [["every", "전체"], [1, "중학교 1학년"], [2, "중학교 2학년"], [3, "중학교 3학년"]];
+  const state = { grade: "every", unit: "every" };
+  const views = {};
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const urlOf = g => new URL(g.path, location.href).href;
+  const unitLabel = (grade, u) => u === "all" ? "총정리" : (unitNames[grade]?.[u] ? `${u}단원 · ${unitNames[grade][u]}` : `${u}단원`);
+  const unitShort = u => u === "all" ? "총정리" : `${u}단원`;
 
   function render() {
-    // 학년 탭
-    var gHtml = "";
-    [1, 2, 3].forEach(function (g) {
-      gHtml += '<button class="grade-btn' + (state.grade === g ? " on" : "") +
-               '" data-grade="' + g + '">중' + g + '</button>';
-    });
-    document.getElementById("grades").innerHTML = gHtml;
+    // 왼쪽 메뉴
+    $("nav").innerHTML = GRADES.map(([g, label]) => {
+      const n = g === "every" ? games.length : games.filter(x => x.grade === g).length;
+      return `<button class="${state.grade === g ? "on" : ""}" data-grade="${g}">${label}<span class="n">${n}</span></button>`;
+    }).join("");
 
-    // 단원 칩 (게임 수 표시)
-    var inGrade = games.filter(function (x) { return x.grade === state.grade; });
-    var uHtml = '<button class="unit-btn' + (state.unit === "every" ? " on" : "") +
-                '" data-unit="every">전체 보기<span class="cnt">' + inGrade.length + '</span></button>';
-    UNITS.forEach(function (u) {
-      var c = inGrade.filter(function (x) { return x.unit === u; }).length;
-      uHtml += '<button class="unit-btn' + (state.unit === u ? " on" : "") +
-               '" data-unit="' + u + '">' + (u === "all" ? "총정리" : u + "단원") +
-               '<span class="cnt">' + c + '</span></button>';
-    });
-    document.getElementById("units").innerHTML = uHtml;
+    // 제목 · 단원 칩
+    $("title").textContent = GRADES.find(([g]) => g === state.grade)[1];
+    const inGrade = state.grade === "every" ? games : games.filter(x => x.grade === state.grade);
+    if (state.grade === "every") {
+      $("units").innerHTML = "";
+    } else {
+      $("units").innerHTML = `<button class="${state.unit === "every" ? "on" : ""}" data-unit="every">전체<span class="c">${inGrade.length}</span></button>` +
+        UNITS.map(u => `<button class="${state.unit === u ? "on" : ""}" data-unit="${u}">${unitShort(u)}<span class="c">${inGrade.filter(x => x.unit === u).length}</span></button>`).join("");
+    }
 
-    // 게임 카드 (단원별 묶음)
-    var show = state.unit === "every" ? UNITS : [state.unit];
-    var html = "";
-    show.forEach(function (u) {
-      var list = inGrade.filter(function (x) { return x.unit === u; });
-      if (list.length === 0) return;
-      html += '<div class="section"><h2>' + esc(unitLabel(state.grade, u)) + '</h2><div class="list">';
-      list.forEach(function (g) {
-        html += '<a class="card" href="' + esc(g.path) + '"><div><div class="name">' + esc(g.name) +
-                '</div><div class="desc">' + esc(g.desc || "") + '</div></div><span class="go">시작</span></a>';
-      });
-      html += '</div></div>';
+    // 카드
+    let html = "";
+    const groups = state.grade === "every"
+      ? [1, 2, 3].map(g => [`중학교 ${g}학년`, games.filter(x => x.grade === g)])
+      : (state.unit === "every" ? UNITS : [state.unit]).map(u => [unitLabel(state.grade, u), inGrade.filter(x => x.unit === u)]);
+    groups.forEach(([label, list]) => {
+      if (!list.length) return;
+      html += `<div class="sec">${esc(label)}</div><div class="grid">` + list.map(card).join("") + `</div>`;
     });
     if (!html) {
-      var where = "중" + state.grade + (state.unit === "every" ? "" : " " + (state.unit === "all" ? "총정리" : state.unit + "단원"));
-      html = '<div class="empty">' + where + '에 등록된 게임이 아직 없어요.<br>곧 새 게임이 올라옵니다!</div>';
+      const where = state.grade === "every" ? "" : GRADES.find(([g]) => g === state.grade)[1] + (state.unit === "every" ? "" : " " + unitShort(state.unit));
+      html = `<div class="empty">${esc(where)}에 등록된 게임이 아직 없어요.<br>곧 새 게임이 올라옵니다!</div>`;
     }
-    document.getElementById("content").innerHTML = html;
+    $("content").innerHTML = html;
+    document.querySelectorAll(".qr[data-url]").forEach(el => {
+      new QRCode(el, { text: el.dataset.url, width: 180, height: 180, colorDark: "#222222", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
+    });
 
-    // 주소에 선택 상태 저장 (예: #중1-3단원) → 링크로 바로 공유 가능
-    var hash = "중" + state.grade + (state.unit === "every" ? "" : "-" + (state.unit === "all" ? "총정리" : state.unit + "단원"));
-    history.replaceState(null, "", "#" + hash);
+    // 주소에 상태 저장 (#중1-3단원 형태, 링크 공유용)
+    const hash = state.grade === "every" ? "" : "중" + state.grade + (state.unit === "every" ? "" : "-" + unitShort(state.unit));
+    history.replaceState(null, "", hash ? "#" + hash : location.pathname);
+  }
+
+  function card(g) {
+    const v = views[g.id];
+    return `<article class="card">
+      <div class="qr" data-url="${esc(urlOf(g))}" data-qr="${esc(g.id)}" title="QR 크게 보기"></div>
+      <div class="tags"><span class="tag">중${g.grade}</span><span class="tag">${esc(unitShort(g.unit))}</span></div>
+      <h3>${esc(g.name)}</h3>
+      <p>${esc(g.desc)}</p>
+      <div class="acts">
+        <span class="views" title="열어 본 횟수">👤 ${v == null ? "-" : v.toLocaleString()}</span>
+        <button data-copy="${esc(g.id)}">🔗 링크 복사</button>
+        <a class="go" href="${esc(g.path)}" data-open="${esc(g.id)}">열기</a>
+      </div>
+    </article>`;
   }
 
   function readHash() {
-    var h = decodeURIComponent(location.hash.replace("#", ""));
-    var m = h.match(/^중([123])(?:-(?:(\d)단원|(총정리)))?$/);
+    const h = decodeURIComponent(location.hash.replace("#", ""));
+    const m = h.match(/^중([123])(?:-(?:(\d)단원|(총정리)))?$/);
     if (!m) return;
     state.grade = Number(m[1]);
     state.unit = m[2] ? Number(m[2]) : (m[3] ? "all" : "every");
   }
 
-  document.getElementById("grades").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-grade]");
-    if (!b) return;
-    state.grade = Number(b.dataset.grade);
-    state.unit = "every";
-    render();
+  function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 1600); }
+
+  document.addEventListener("click", async e => {
+    const g = e.target.closest("[data-grade]");
+    if (g) { const v = g.dataset.grade; state.grade = v === "every" ? v : Number(v); state.unit = "every"; render(); return; }
+    const u = e.target.closest("[data-unit]");
+    if (u) { const v = u.dataset.unit; state.unit = (v === "every" || v === "all") ? v : Number(v); render(); return; }
+    const c = e.target.closest("[data-copy]");
+    if (c) {
+      const game = games.find(x => x.id === c.dataset.copy);
+      try { await navigator.clipboard.writeText(urlOf(game)); toast("링크를 복사했어요"); }
+      catch (err) { prompt("이 링크를 복사하세요", urlOf(game)); }
+      return;
+    }
+    const q = e.target.closest("[data-qr]");
+    if (q) {
+      const game = games.find(x => x.id === q.dataset.qr);
+      $("mTitle").textContent = game.name; $("mUrl").textContent = urlOf(game);
+      $("bigQr").innerHTML = "";
+      const size = Math.min(innerWidth, innerHeight) * 0.6 | 0;
+      new QRCode($("bigQr"), { text: urlOf(game), width: size, height: size, colorDark: "#222222", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
+      $("modal").classList.add("show");
+      return;
+    }
+    const o = e.target.closest("[data-open]");
+    if (o) {   // 열어 본 횟수 +1 (기다리지 않고 바로 이동)
+      runTransaction(ref(db, `rooms/sitestats/views/${o.dataset.open}`), n => (n || 0) + 1).catch(() => {});
+    }
   });
-  document.getElementById("units").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-unit]");
-    if (!b) return;
-    var u = b.dataset.unit;
-    state.unit = (u === "every" || u === "all") ? u : Number(u);
-    render();
-  });
+  $("mClose").onclick = () => $("modal").classList.remove("show");
+  $("modal").addEventListener("click", e => { if (e.target.id === "modal") $("modal").classList.remove("show"); });
 
   readHash();
   render();
+
+  // 조회수 · 누적 방문 (Firebase)
+  (async () => {
+    try {
+      const snap = await get(ref(db, "rooms/sitestats/views"));
+      Object.assign(views, snap.val() || {});
+      render();
+      let first = false;
+      try { first = !sessionStorage.getItem("visited"); sessionStorage.setItem("visited", "1"); } catch (e) {}
+      const t = first
+        ? await runTransaction(ref(db, "rooms/sitestats/visits"), n => (n || 0) + 1)
+        : null;
+      const total = t ? t.snapshot.val() : (await get(ref(db, "rooms/sitestats/visits"))).val();
+      $("visits").textContent = (total || 0).toLocaleString();
+    } catch (e) { console.warn(e); }
+  })();
 </script>
 </body>
 </html>
