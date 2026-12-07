@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>반응속도 표준편차 게임</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 교실 오락실 — 신나지만 숫자는 정확하게
+   IDEA: 신호등 + 기록지. 화면 가득한 신호 패드가 흰색→연코랄→진한 코랄로 바뀐다
+   PICTURE: 큰 터치 패드 자체가 그림, 아래에 5칸 기록 칸과 계산표
+   COLOUR and TYPE: 흰 바탕, 검정 글씨, 코랄 #EF6F5E 포인트, 연코랄·연회색 보조 · Black Han Sans + Noto Sans KR
+   LAYOUT: 패드(위) → 내 기록 계산표 → 반 전체 비교표와 산점도 */
+:root{color-scheme:light;
+--bg:#FFFFFF;--card:#FFFFFF;--ink:#222222;--mute:#666666;--line:#E6E6E6;--soft:#F7F7F7;--pt:#EF6F5E;--pt2:#FDE5E1;
+--idle:#FFFFFF;--wait:#FDE5E1;--go:#EF6F5E;--early:#222222;--accent:#EF6F5E}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px)}
+h1{font:400 clamp(30px,5vw,46px)/1.1 "Black Han Sans",sans-serif;margin:0 0 6px;text-wrap:balance}
+h2{font:400 26px/1.2 "Black Han Sans",sans-serif;margin:0 0 12px}
+.sub{color:var(--mute);margin:0 0 18px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+input[type=text]{font:inherit;font-size:17px;padding:10px 14px;min-height:46px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:min(260px,100%)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{font:inherit;font-weight:700;min-height:46px;padding:0 18px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--pt);border-color:var(--pt);color:#222222}
+button.sm{min-height:36px;padding:0 12px;font-size:14px}
+button:disabled{opacity:.45;cursor:not-allowed}
+#pad{position:relative;height:clamp(280px,46vh,440px);border-radius:24px;display:grid;place-items:center;text-align:center;color:#222222;border:2px solid var(--line);user-select:none;-webkit-user-select:none;touch-action:none;cursor:pointer;background:var(--idle);box-shadow:0 6px 18px rgba(0,0,0,.06);transition:background .08s}
+#pad[data-s=wait]{background:var(--wait);border-color:var(--wait)}#pad[data-s=go]{background:var(--go);border-color:var(--go)}#pad[data-s=early]{background:var(--early);border-color:var(--early);color:#FFFFFF}
+#pad .big{font:400 clamp(40px,9vw,88px)/1 "Black Han Sans",sans-serif}
+#pad .msg{font-size:clamp(16px,2.4vw,20px);font-weight:500;margin-top:12px;opacity:.95}
+#pad .who{position:absolute;top:14px;left:18px;font-weight:700;opacity:.85}
+.dots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0 0}
+.dot{background:var(--soft);border:2px dashed var(--line);border-radius:14px;padding:8px 4px;text-align:center}
+.dot b{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.dot span{font-weight:900;font-size:clamp(16px,3vw,22px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dot.done{border-style:solid;border-color:var(--pt);background:var(--pt2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.6vw,26px);margin-top:22px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:14px;color:var(--mute);font-weight:500;background:var(--soft)}
+tr.r1 td{background:var(--pt)}tr.r2 td{background:var(--pt2)}
+th:first-child,td:first-child{text-align:left}
+tfoot td{font-weight:700;border-bottom:0}
+.scroll{overflow-x:auto}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.sum div{border-radius:14px;padding:12px;background:var(--soft);border:1px solid var(--line)}
+.sum b{display:block;font-size:14px;color:var(--mute);font-weight:500}
+.sum span{font:400 clamp(24px,4vw,34px)/1.1 "Black Han Sans",sans-serif;white-space:nowrap}
+.sum .sd{background:var(--pt);border-color:var(--pt);color:#222222}.sum .sd b{color:#222222}
+.formula{color:var(--mute);font-size:15px;margin:12px 0 0}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;margin-left:6px;color:#222222;vertical-align:1px}
+.t1{background:var(--pt)}.t2{background:var(--pt2)}
+.fig{position:relative;min-height:340px;margin-top:16px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.empty{color:var(--mute);padding:18px 0}
+.x{border:0;background:none;color:var(--mute);min-height:32px;padding:0 6px;font-size:18px}
+.note{font-size:14px;color:var(--mute)}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;padding:16px;z-index:9}
+#dlg.on{display:grid}#dlg>div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:380px;width:100%}
+#copied,#codeMsg,#addMsg{color:var(--go);font-weight:700}
+#qr{position:fixed;inset:0;background:rgba(34,34,34,.6);display:none;place-items:center;padding:16px;z-index:10}
+#qr.on{display:grid}
+#qr>div{background:#FFFFFF;color:#222222;border-radius:22px;padding:clamp(18px,3vw,32px);text-align:center;max-width:560px;width:100%}
+#qrBox{display:grid;place-items:center;margin:14px auto;width:min(420px,78vw,62vh);aspect-ratio:1}
+#qrBox img,#qrBox canvas{width:100%!important;height:auto!important}
+#qrUrl{font-size:14px;word-break:break-all;color:#666666}
+.code{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--pt2);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.code b{font-variant-numeric:tabular-nums;font-size:18px}
+textarea{font:inherit;font-size:16px;width:100%;min-height:96px;padding:10px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:24px;align-items:start}
+.qrside{background:#FFFFFF;border:2px solid var(--pt);border-radius:20px;padding:14px;text-align:center;cursor:pointer}
+.qrside b{display:block;font-size:17px;margin-top:8px}.qrside small{display:block;font-size:13px;color:var(--mute);word-break:break-all}
+#qrSmall{width:100%;aspect-ratio:1;display:grid;place-items:center}#qrSmall img,#qrSmall canvas{width:100%!important;height:auto!important}
+.setUrl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}.setUrl input{width:min(320px,100%)}
+@media(max-width:899px){.top{grid-template-columns:1fr}.qrside{display:none}}
+details.add{margin:4px 0 14px}details.add summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}
+@media(max-width:600px){table{font-size:14px}th,td{padding:7px 6px}.sum{grid-template-columns:1fr 1fr}.sum .sd{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){#pad{transition:none}}
+.roombar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:14px}
+.roombar .num{font:400 30px/1 "Black Han Sans",sans-serif;letter-spacing:.04em;white-space:nowrap}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+.live i{width:10px;height:10px;border-radius:50%;background:var(--pt);display:inline-block}
+.live.off i{background:#CCCCCC}
+.sent{margin:14px 0 0;padding:12px 14px;border-radius:12px;font-weight:700}
+.sent.ok{background:var(--pt2);color:#222222}.sent.wait{background:var(--soft);color:#222222}.sent.err{background:#FFFFFF;color:#222222;border:2px solid var(--pt)}
+.qrside .room{font:400 28px/1.1 "Black Han Sans",sans-serif;margin-top:6px}
+body.student .teacher-only{display:none!important}
+body.student:not(.joined) .game{display:none!important}
+body.student.joined #join{display:none}
+body.student #name{display:none}
+#join{background:var(--card);border:2px solid var(--pt);border-radius:22px;padding:clamp(20px,4vw,36px);text-align:center;max-width:520px;margin:6px auto 0}
+#join h2{font-size:30px;margin:0 0 6px}
+#join input{width:100%;font-size:22px;text-align:center;min-height:58px;margin:14px 0 12px}
+#join button{width:100%;min-height:56px;font-size:20px}
+#joinMsg{min-height:1.5em;color:#222222;font-weight:700;margin:10px 0 0}
+#players{display:flex;flex-wrap:wrap;gap:6px;width:100%;margin-top:4px}
+#players span{background:#FFFFFF;border:1px solid var(--line);border-radius:99px;padding:3px 12px;font-weight:700;font-size:15px}
+#players span.done{background:var(--pt2);border-color:var(--pt)}
+#players span.done::after{content:" 완료";font-weight:500;font-size:12px;color:#222222}
+.who-me{font-weight:700;margin:0 0 10px}
+body:not(.student) .student-only{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><div>
+  <h1>반응속도 측정 게임</h1>
+  <p class="sub student-only">화면이 <b>진한 빨간색</b>으로 바뀌는 순간 터치! 5번 측정해서 평균과 표준편차를 구하고 친구들과 비교해 봐요.</p>
+
+  <p class="sub teacher-only">수업 방을 만들고 QR을 띄우면, 학생들이 입장해 측정한 결과가 이 화면에 실시간으로 모여요.</p>
+  <div class="roombar teacher-only" id="roomBar">
+    <span>수업 방</span><span class="num" id="roomNum">없음</span>
+    <span class="live off" id="live"><i></i><span id="liveTxt">방을 만들면 학생 기록이 자동으로 모여요</span></span>
+    <span style="flex:1"></span>
+    <button class="sm" id="qrBtn">QR 크게 보기</button>
+    <button class="pri sm" id="newRoom">새 수업 방 만들기</button>
+    <div id="players"></div>
+  </div>
+  <div class="roombar student-only" id="sRoom"><span>수업 방</span><span class="num" id="sRoomNum"></span><span class="live" id="sLive"><i></i><span id="sLiveTxt">확인 중…</span></span></div>
+
+  <div id="join" class="student-only">
+    <h2>게임 입장</h2>
+    <p class="note" style="margin:0">선생님이 알려 준 대로 번호나 이름을 적고 입장하세요.</p>
+    <input type="text" id="joinName" placeholder="번호 또는 이름" maxlength="20" autocomplete="off">
+    <button class="pri" id="joinBtn">입장하기</button>
+    <p id="joinMsg"></p>
+  </div>
+  <p class="who-me student-only game" id="me"></p>
+  <div class="bar game student-only">
+    <input type="text" id="name" placeholder="번호 또는 이름" maxlength="20" autocomplete="off">
+    <button class="pri" id="start">측정 시작</button>
+    <button id="reset" disabled>처음부터 다시</button>
+  </div>
+</div>
+<aside class="qrside teacher-only" id="qrSide" title="크게 보기"><div id="qrSmall"></div><b>폰 카메라로 찍어 접속!</b><div class="room" id="qrRoom"></div><small id="qrSmallUrl"></small></aside>
+</header>
+
+  <div class="game student-only">
+  <div id="pad" data-s="idle" role="button" tabindex="0" aria-live="polite">
+    <div class="who" id="who"></div>
+    <div><div class="big" id="big">준비</div><div class="msg" id="msg">이름을 적고 ‘측정 시작’을 누르세요</div></div>
+  </div>
+  <div class="dots" id="dots"></div>
+  </div>
+
+  <section class="card game student-only" id="mine" hidden>
+    <h2 id="mineTitle">내 기록 계산하기</h2>
+    <div class="scroll"><table id="calc"></table></div>
+    <div class="sum" id="sum"></div>
+    <p class="formula">편차 = 반응시간 − 평균 · 분산 = (편차)²의 평균 · 표준편차 = √분산 &nbsp;(단위 ms = 1000분의 1초)</p>
+    <div class="sent" id="sent" hidden></div>
+    <div class="bar" style="margin:16px 0 0"><button class="pri" id="save">반 기록에 저장</button><button id="again">다시 측정</button></div>
+  </section>
+
+  <section class="card teacher-only">
+    <h2>우리 반 비교</h2>
+    <div class="bar">
+      <span class="note">정렬:</span>
+      <button class="sm" id="bySd">표준편차 작은 순</button>
+      <button class="sm" id="byMean">평균 빠른 순</button>
+      <span style="flex:1"></span>
+      <button class="sm" id="clear">전체 삭제</button>
+    </div>
+    <div class="scroll"><table id="board"></table></div>
+    <div class="fig" id="figWrap"><svg id="plot" role="img" aria-label="평균과 표준편차 산점도"></svg></div>
+    <p class="note">산점도에서 <b>왼쪽 아래</b>에 있을수록 빠르고(평균 작음) 고르게(표준편차 작음) 반응한 학생이에요. 같은 학생이 다시 보내면 마지막 기록만 표에 남아요. 개인정보 보호를 위해 이름 대신 번호를 쓰는 걸 권해요.</p>
+  </section>
+</div>
+
+<div id="dlg"><div><h2 style="font-size:22px">전체 기록을 지울까요?</h2><p class="note">이 수업 방에 모인 모든 학생의 기록이 사라지고 되돌릴 수 없어요.</p><div class="bar" style="margin:0"><button class="pri" id="yes">지우기</button><button id="no">취소</button></div></div></div>
+
+<div id="qr"><div>
+  <h2 style="font-size:28px;margin:0">휴대폰 카메라로 찍어 접속!</h2>
+  <div id="qrBox"></div>
+  <div class="roombar" style="justify-content:center;margin:0 auto;max-width:260px"><span>방 번호</span><span class="num" id="qrRoomBig"></span></div>
+  <div id="qrUrl" style="margin-top:10px"></div>
+  <div class="bar" style="justify-content:center;margin:14px 0 0"><button id="qrClose" class="pri">닫기</button></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const N=5, LKEY='reaction-sd-board-v1', TKEY='reaction-teacher-v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1=x=>x.toFixed(1);
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const stats=a=>{const m=a.reduce((s,x)=>s+x,0)/a.length;const dev=a.map(x=>x-m);const v=dev.reduce((s,d)=>s+d*d,0)/a.length;return{m,dev,v,sd:Math.sqrt(v)}};
+const isWeb=/^https?:$/.test(location.protocol);
+const BASE=location.origin+location.pathname;
+// 서버 대신 Firebase로 처리 (../shared/reaction-api.js)
+const apiReady=new Promise(r=>{if(window.__rxApi)r();else window.addEventListener('rx-api-ready',r,{once:true})});
+const api=async(action,data)=>{await apiReady;return window.__rxApi(action,data)};
+
+/* 모드: ?room=1234 이면 학생 화면 */
+const qRoom=new URLSearchParams(location.search).get('room');
+const student=!!(qRoom&&/^\d{4}$/.test(qRoom));
+if(student)document.body.classList.add('student');
+
+let teacher=null;try{teacher=JSON.parse(ls.get(TKEY)||'null')}catch(e){}
+let local=[];try{local=JSON.parse(ls.get(LKEY)||'[]')}catch(e){}
+let remoteRows=[], board=[], sortBy='sd';
+let state='idle', times=[], timer=null, t0=0, player='', saved=false;
+
+/* ---------- 게임 ---------- */
+function setPad(s,big,msg){state=s;$('pad').dataset.s=s;$('big').textContent=big;$('msg').textContent=msg}
+function dots(){$('dots').innerHTML=Array.from({length:N},(_,i)=>`<div class="dot${times[i]!=null?' done':''}"><b>${i+1}회</b><span>${times[i]!=null?times[i]+' ms':'–'}</span></div>`).join('')}
+function begin(){
+  const n=$('name').value.trim();
+  if(!n){$('name').focus();setPad('idle','이름!','먼저 번호나 이름을 적어 주세요');return}
+  player=n;times=[];saved=false;$('who').textContent=player;$('mine').hidden=true;$('reset').disabled=false;dots();
+  setPad('ready','1회','준비되면 화면을 터치하세요');
+}
+function arm(){
+  setPad('wait','기다려…','진한 빨간색이 되면 누르세요');
+  timer=setTimeout(()=>{t0=performance.now();setPad('go','지금!','터치!')},1500+Math.random()*3000);
+}
+function hit(){
+  if(state==='ready'||state==='shown'||state==='early'){arm();return}
+  if(state==='wait'){clearTimeout(timer);setPad('early','너무 빨라요!','이번 기록은 안 쳐요. 터치하면 다시 시작');return}
+  if(state==='go'){
+    const ms=Math.round(performance.now()-t0);times.push(ms);dots();
+    if(times.length>=N){setPad('done',ms+' ms','5회 끝! 아래에서 표준편차를 확인하세요');showMine()}
+    else setPad('shown',ms+' ms',`${times.length+1}회째: 준비되면 터치`);
+  }
+}
+$('pad').addEventListener('pointerdown',e=>{e.preventDefault();hit()});
+$('pad').addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(!e.repeat)hit()}});
+$('start').addEventListener('click',begin);
+$('name').addEventListener('keydown',e=>{if(e.key==='Enter')begin()});
+$('reset').addEventListener('click',()=>{clearTimeout(timer);begin()});
+$('again').addEventListener('click',()=>{clearTimeout(timer);begin();$('pad').scrollIntoView({behavior:'smooth',block:'center'})});
+
+function showMine(){
+  const s=stats(times);
+  $('mineTitle').textContent=player+'의 기록 계산하기';
+  $('calc').innerHTML=`<thead><tr><th>회차</th><th>반응시간 (ms)</th><th>편차</th><th>(편차)²</th></tr></thead><tbody>`+
+    times.map((t,i)=>`<tr><td>${i+1}회</td><td>${t}</td><td>${(s.dev[i]>0?'+':'')+f1(s.dev[i])}</td><td>${f1(s.dev[i]**2)}</td></tr>`).join('')+
+    `</tbody><tfoot><tr><td>합계</td><td>${times.reduce((a,b)=>a+b,0)}</td><td>0</td><td>${f1(s.v*N)}</td></tr></tfoot>`;
+  $('sum').innerHTML=`<div><b>평균</b><span>${f1(s.m)} ms</span></div><div><b>분산</b><span>${f1(s.v)}</span></div><div class="sd"><b>표준편차</b><span>${f1(s.sd)} ms</span></div>`;
+    $('mine').hidden=false;
+  $('save').disabled=false;$('save').textContent=student?'선생님께 다시 보내기':'반 기록에 저장';
+  $('sent').hidden=true;
+  setTimeout(()=>$('mine').scrollIntoView({behavior:'smooth',block:'start'}),400);
+  if(student)sendStudent();
+}
+function sent(cls,txt){$('sent').hidden=false;$('sent').className='sent '+cls;$('sent').textContent=txt}
+async function sendStudent(){
+  $('save').disabled=true;sent('wait','선생님 화면으로 보내는 중…');
+  try{await api('submit',{room:qRoom,name:player,times});saved=true;sent('ok','선생님 화면으로 보냈어요! 다시 측정하면 마지막 기록으로 바뀌어요.');$('save').textContent='보냈어요'}
+  catch(e){$('save').disabled=false;sent('err','보내지 못했어요. ‘선생님께 다시 보내기’를 눌러 주세요.')}
+}
+$('save').addEventListener('click',async()=>{
+  if(student){sendStudent();return}
+  if(saved)return;
+  await addRecord(player,[...times]);
+  saved=true;$('save').disabled=true;$('save').textContent='저장했어요';
+  $('name').value='';setPad('idle','다음 친구!','이름을 적고 ‘측정 시작’을 누르세요');$('who').textContent='';$('reset').disabled=true;times=[];dots();
+});
+
+/* ---------- 학생 모드: 방 확인 ---------- */
+if(student){
+  const doJoin=async(n)=>{
+    n=n.trim();if(!n){$('joinMsg').textContent='번호나 이름을 적어 주세요';$('joinName').focus();return}
+    $('joinBtn').disabled=true;$('joinMsg').textContent='';
+    try{await api('join',{room:qRoom,name:n});
+      try{sessionStorage.setItem('reaction-me-'+qRoom,n)}catch(e){}
+      $('name').value=n;$('me').textContent=n+' 님, 준비되면 ‘측정 시작’을 누르세요!';document.body.classList.add('joined');
+      setPad('idle','준비','‘측정 시작’을 누르세요');
+    }catch(e){$('joinMsg').textContent=String(e.message)==='404'?'없는 방이에요. 선생님 화면의 QR을 다시 찍어 주세요':'입장하지 못했어요. 다시 눌러 주세요'}
+    $('joinBtn').disabled=false;
+  };
+  $('joinBtn').addEventListener('click',()=>doJoin($('joinName').value));
+  $('joinName').addEventListener('keydown',e=>{if(e.key==='Enter')doJoin($('joinName').value)});
+  let saved0=null;try{saved0=sessionStorage.getItem('reaction-me-'+qRoom)}catch(e){}
+  if(saved0)doJoin(saved0);
+  $('sRoomNum').textContent=qRoom;
+  api('check?room='+qRoom).then(r=>{
+    $('sLiveTxt').textContent=r.ok?'연결됨 · 측정이 끝나면 자동으로 선생님께 보내져요':'없는 방 번호예요. 선생님 화면의 QR을 다시 찍어 주세요';
+    $('sLive').classList.toggle('off',!r.ok);
+  }).catch(()=>{$('sLiveTxt').textContent='서버에 연결하지 못했어요. 결과 코드로 알려 주세요';$('sLive').classList.add('off')});
+}
+
+/* ---------- 선생님: 기록 관리 (방이 있으면 서버, 없으면 이 기기) ---------- */
+const roomOn=()=>!student&&isWeb&&teacher&&teacher.room;
+function rebuild(){
+  if(roomOn()){
+    const by={};
+    remoteRows.forEach(r=>{(by[r.name]||(by[r.name]={name:r.name,ids:[],last:null})).ids.push(r.id);const g=by[r.name];if(!g.last||r.at>g.last.at)g.last=r});
+    board=Object.values(by).map(g=>{const s=stats(g.last.times);return{name:g.name,times:g.last.times,m:s.m,sd:s.sd,ids:g.ids}});
+  } else board=[];
+  render();
+}
+async function addRecord(name,t){
+  if(roomOn()){try{await api('submit',{room:teacher.room,name,times:t});await refresh();return}catch(e){}}
+  const s=stats(t);local=local.filter(r=>r.name!==name);local.push({name,times:t,m:s.m,sd:s.sd,at:Date.now()});ls.set(LKEY,JSON.stringify(local));rebuild();
+}
+async function removeName(name){
+  const r=board.find(x=>x.name===name);if(!r)return;
+  if(roomOn()&&r.ids){await api('delete',{room:teacher.room,key:teacher.key,ids:r.ids,names:[name]}).catch(()=>{});await refresh()}
+  else{local=local.filter(x=>x.name!==name);ls.set(LKEY,JSON.stringify(local));rebuild()}
+}
+async function clearAll(){
+  if(roomOn()){await api('delete',{room:teacher.room,key:teacher.key,all:true}).catch(()=>{});await refresh()}
+  else{local=[];ls.set(LKEY,'[]');rebuild()}
+}
+let busy=false;
+async function refresh(){
+  if(!roomOn()||busy)return;busy=true;
+  try{const r=await api('list',{room:teacher.room,key:teacher.key});remoteRows=r.rows||[];
+    const pl=(r.players||[]).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko',{numeric:true}));
+    const done=pl.filter(x=>x.done).length;
+    $('live').classList.remove('off');$('liveTxt').textContent=`실시간 · 참여 ${pl.length}명 · 완료 ${done}명`;
+    $('players').innerHTML=pl.map(x=>`<span class="${x.done?'done':''}">${esc(x.name)}</span>`).join('');
+    rebuild()}
+  catch(e){$('live').classList.add('off');$('liveTxt').textContent='연결이 잠시 끊겼어요 · 다시 시도 중'}
+  finally{busy=false}
+}
+function showRoom(){
+  $('roomNum').textContent=roomOn()?teacher.room:'없음';
+  $('newRoom').textContent=roomOn()?'새 수업 방':'수업 방 만들기';
+  if(!roomOn()){$('live').classList.add('off');$('liveTxt').textContent=isWeb?'방을 만들면 학생 기록이 자동으로 모여요':'사이트 주소로 열어야 방을 만들 수 있어요'}
+  paintQR();
+}
+$('newRoom').addEventListener('click',async()=>{
+  if(!isWeb)return;
+  $('newRoom').disabled=true;$('liveTxt').textContent='방을 만드는 중…';
+  try{
+    const key=Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(16).padStart(2,'0')).join('');
+    const r=await api('room',{key});teacher={room:r.room,key};ls.set(TKEY,JSON.stringify(teacher));remoteRows=[];$('players').innerHTML='';showRoom();await refresh();
+  }catch(e){$('liveTxt').textContent='방을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요'}
+  $('newRoom').disabled=false;
+});
+setInterval(()=>{if(!document.hidden)refresh()},4000);
+
+/* ---------- 표·정렬·복사 ---------- */
+function render(){
+  if(student)return;
+  $('bySd').className='sm'+(sortBy==='sd'?' pri':'');$('byMean').className='sm'+(sortBy==='mean'?' pri':'');
+  if(!board.length){$('board').innerHTML=`<tbody><tr><td class="empty">${roomOn()?'학생들이 측정을 마치면 여기에 자동으로 나타나요.':'‘수업 방 만들기’를 누르면 학생 결과가 여기에 모여요.'}</td></tr></tbody>`;draw();return}
+  const rows=[...board].sort((a,b)=>sortBy==='sd'?a.sd-b.sd||a.m-b.m:a.m-b.m||a.sd-b.sd);
+  const minSd=Math.min(...board.map(r=>r.sd)),minM=Math.min(...board.map(r=>r.m));
+  $('board').innerHTML=`<thead><tr><th>순위 · 이름</th>${Array.from({length:N},(_,i)=>`<th>${i+1}회</th>`).join('')}<th>평균</th><th>표준편차</th><th></th></tr></thead><tbody>`+
+    rows.map((r,i)=>`<tr class="${i===0?'r1':i<3?'r2':''}"><td>${i+1}. ${esc(r.name)}${r.sd===minSd?'<span class="tag t1">가장 고름</span>':''}${r.m===minM?'<span class="tag t2">가장 빠름</span>':''}</td>${r.times.map(t=>`<td>${t}</td>`).join('')}<td>${f1(r.m)}</td><td><b>${f1(r.sd)}</b></td><td><button class="x" data-del="${esc(r.name)}" aria-label="삭제">×</button></td></tr>`).join('')+'</tbody>';
+  draw();
+}
+$('board').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b)removeName(b.dataset.del)});
+$('bySd').addEventListener('click',()=>{sortBy='sd';render()});
+$('byMean').addEventListener('click',()=>{sortBy='mean';render()});
+$('clear').addEventListener('click',()=>{if(board.length)$('dlg').classList.add('on')});
+$('no').addEventListener('click',()=>$('dlg').classList.remove('on'));
+$('yes').addEventListener('click',()=>{$('dlg').classList.remove('on');clearAll()});
+
+/* ---------- QR ---------- */
+const qrTarget=()=>!isWeb?'':roomOn()?BASE+'?room='+teacher.room:BASE;
+function makeQR(el,size){
+  el.innerHTML='';const u=qrTarget();
+  if(!u){el.innerHTML='<span class="note">사이트 주소로 열면 QR이 생겨요</span>';return}
+  try{new QRCode(el,{text:u,width:size,height:size,correctLevel:QRCode.CorrectLevel.M})}catch(e){el.textContent='QR을 불러오지 못했어요'}
+}
+function paintQR(){
+  if(student)return;
+  makeQR($('qrSmall'),300);
+  $('qrRoom').textContent=roomOn()?'방 '+teacher.room:'';
+  $('qrSmallUrl').textContent=roomOn()?'':'먼저 ‘수업 방 만들기’를 눌러 주세요';
+}
+function openQR(){
+  $('qr').classList.add('on');makeQR($('qrBox'),420);
+  $('qrRoomBig').textContent=roomOn()?teacher.room:'없음';
+  $('qrUrl').textContent=qrTarget()||'사이트 주소로 열어야 학생이 접속할 수 있어요';
+}
+$('qrBtn').addEventListener('click',openQR);
+$('qrSide').addEventListener('click',openQR);
+$('qrClose').addEventListener('click',()=>$('qr').classList.remove('on'));
+$('qr').addEventListener('click',e=>{if(e.target.id==='qr')$('qr').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('qr').classList.remove('on')});
+
+/* ---------- 산점도 ---------- */
+const svg=$('plot');
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const narrow=W<520,L=narrow?40:56,R=16,T=16,B=44;
+  const ink='#222222',mute='#666666',line='#E6E6E6';
+  if(!board.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="${mute}" font-size="15">기록이 모이면 여기에 점이 찍혀요</text>`;return}
+  const ms=board.map(r=>r.m),ss=board.map(r=>r.sd);
+  let x0=Math.min(...ms),x1=Math.max(...ms),y1=Math.max(...ss);
+  const px=Math.max(20,(x1-x0)*.15);x0=Math.max(0,x0-px);x1+=px;y1=Math.max(10,y1*1.2);
+  const X=v=>L+(v-x0)/(x1-x0)*(W-L-R),Y=v=>H-B-v/y1*(H-T-B);
+  const tk=(a,b,n)=>{const st=Math.pow(10,Math.floor(Math.log10((b-a)/n)));const k=[1,2,5,10].find(m=>(b-a)/(st*m)<=n)*st;const o=[];for(let v=Math.ceil(a/k)*k;v<=b;v+=k)o.push(v);return o};
+  let g='';
+  tk(x0,x1,narrow?4:7).forEach(v=>g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}" stroke="${line}"/><text x="${X(v)}" y="${H-B+18}" text-anchor="middle" fill="${mute}" font-size="12">${Math.round(v)}</text>`);
+  tk(0,y1,5).forEach(v=>g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${line}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" fill="${mute}" font-size="12">${Math.round(v)}</text>`);
+  g+=`<text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle" fill="${mute}" font-size="13">평균 반응시간 (ms) → 느림</text>`;
+  g+=`<text transform="translate(13 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle" fill="${mute}" font-size="13">표준편차 (ms) ↑ 들쭉날쭉</text>`;
+  board.forEach(r=>{const cx=X(r.m),cy=Y(r.sd),right=cx>W-90;
+    g+=`<circle cx="${cx}" cy="${cy}" r="7" fill="#EF6F5E" fill-opacity=".95" stroke="#FFFFFF" stroke-width="2"/><text x="${right?cx-11:cx+11}" y="${cy+4}" text-anchor="${right?'end':'start'}" fill="${ink}" font-size="13" font-weight="700">${esc(r.name)}</text>`});
+  svg.innerHTML=g;
+}
+const ro=new ResizeObserver(draw);ro.observe($('figWrap'));
+
+dots();
+if(!student){showRoom();rebuild();refresh()}
+}
+</script>
+<script type="module">
+import { makeApi } from "../shared/reaction-api.js";
+window.__rxApi = makeApi({ prefix: "r3", trials: 5, min: 1, max: 60000, errMode: "status" });
+window.dispatchEvent(new Event("rx-api-ready"));
+</script>
+</body>
+</html>
