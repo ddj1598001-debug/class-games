@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>수학 연구소 탈출 · 중1 수학 방탈출</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{color-scheme:light;--bg:#FFFFFF;--ink:#222222;--p:#EF6F5E;--pl:#FDE5E1;--box:#F7F7F7;--line:#E6E6E6}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,.bh{font-family:'Black Han Sans',sans-serif;font-weight:400;letter-spacing:.5px}
+button{font-family:inherit;color:var(--ink);cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:12px;min-height:44px;padding:0 16px;font-size:16px;font-weight:700}
+button.main{background:var(--p);border-color:var(--p)}
+button.sub{background:var(--pl);border-color:var(--pl)}
+button:disabled{opacity:.45;cursor:default}
+input{font-family:inherit;font-size:18px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;color:var(--ink);background:var(--bg)}
+.card{background:var(--box);border:1px solid var(--line);border-radius:16px;padding:18px}
+.hide{display:none!important}
+.muted{font-size:14px;opacity:.75}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 2px;font-size:.92em;line-height:1.15}
+.frac>span:first-child{border-bottom:1.5px solid var(--ink);padding:0 3px}
+.frac>span:last-child{padding:0 3px}
+sup{font-size:.7em}
+i.v{font-family:'Times New Roman',serif;font-size:1.12em}
+
+/* ===== 선생님 화면 ===== */
+#teacher{max-width:1100px;margin:0 auto;padding:24px 20px 60px}
+.thead{display:flex;gap:20px;align-items:flex-start;justify-content:space-between}
+.thead h1{font-size:34px}
+#qrBox{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center;min-width:200px}
+#qr{display:flex;justify-content:center}
+#qr img,#qr canvas{width:180px;height:180px}
+.roomno{font-family:'Black Han Sans';font-size:56px;line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:14px;background:#fff}
+.chip.done{background:var(--pl);border-color:var(--pl);font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:15px;background:#fff}
+th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:center}
+th{background:var(--box);font-weight:700}
+tr.r1 td{background:var(--p)}
+tr.r2 td{background:var(--pl)}
+tr.r1 .pbar,tr.r2 .pbar{background:#fff}
+.pbar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;min-width:90px}
+.pbar>div{height:100%;background:var(--p)}
+.grid2{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-top:16px}
+.dist .row{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:14px}
+.dist .row b{width:56px;flex:none}
+.dist .bar{height:22px;background:var(--pl);border:1.5px solid var(--p);border-radius:6px}
+#qrFull{position:fixed;inset:0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:50;gap:16px}
+#qrFull #qrBig img,#qrFull #qrBig canvas{width:min(70vh,80vw);height:min(70vh,80vw)}
+@media(max-width:760px){#qrBox{display:none}.grid2{grid-template-columns:1fr}}
+
+/* ===== 학생 화면 ===== */
+#student{max-width:520px;margin:0 auto;padding:14px 14px 40px;min-height:100vh}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.top .t{font-family:'Black Han Sans';font-size:20px}
+.timer{font-variant-numeric:tabular-nums;font-weight:900;font-size:18px;background:var(--box);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.steps{display:flex;gap:4px;margin:4px 0 12px}
+.steps span{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.steps span.on{background:var(--p)}
+.steps span.now{background:var(--pl);outline:1.5px solid var(--p)}
+.story{font-size:15px;line-height:1.6;margin:8px 0 12px}
+.scene{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--box)}
+.scene svg{display:block;width:100%;height:auto}
+.objs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.obj{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:14px;min-height:96px;touch-action:manipulation}
+.obj svg{width:46px;height:46px}
+.obj .nm{font-size:14px;font-weight:700}
+.obj .mk{font-size:13px}
+.obj.solved{background:var(--pl);border-color:var(--pl)}
+.digit{font-family:'Black Han Sans';font-size:22px}
+.door{margin-top:12px}
+.lockrow{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.slot{width:56px;height:64px;border:2px solid var(--line);border-radius:12px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Black Han Sans';font-size:28px}
+.slot small{font-family:'Noto Sans KR';font-size:15px}
+.slot.cur{border-color:var(--p)}
+.modal{position:fixed;inset:0;background:rgba(34,34,34,.35);display:flex;align-items:flex-end;justify-content:center;z-index:40}
+.sheet{background:#fff;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:18px 16px 22px;max-height:92vh;overflow:auto}
+.qtxt{font-size:17px;line-height:1.75;margin:6px 0 10px;word-break:keep-all}
+.ansbox{display:flex;align-items:center;gap:8px;margin:8px 0}
+.ansdisp{flex:1;min-height:52px;border:2px solid var(--p);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;font-variant-numeric:tabular-nums;background:#fff}
+.unit{font-size:17px;font-weight:700}
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;touch-action:manipulation}
+.pad button{min-height:52px;font-size:22px;border-radius:12px}
+.msg{min-height:24px;margin:8px 0;font-weight:700;text-align:center}
+.alarm{background:#222;color:#fff;border-radius:12px;padding:12px;text-align:center;font-weight:700}
+.hintbox{background:var(--pl);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:15px;line-height:1.6}
+.mini{width:auto;margin:8px auto;font-size:15px}.mini th,.mini td{padding:5px 12px;border:1px solid var(--line)}
+.src{font-size:12px;opacity:.6;margin-top:6px}
+.stage{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:8px;background:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage canvas{display:block;width:100%;height:auto}
+.toast{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.55;box-shadow:0 2px 8px rgba(0,0,0,.06);transition:opacity .4s}
+.toast.off{pointer-events:none}
+.fade{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s;display:flex;align-items:center;justify-content:center;font-family:'Black Han Sans';font-size:28px}
+.keys{display:flex;gap:5px}
+.keys span{border:1px solid var(--line);background:var(--box);border-radius:8px;padding:3px 7px;font-weight:900;font-size:15px;min-width:42px;text-align:center}
+.keys span.got{background:var(--pl);border-color:var(--pl)}
+.ctrl{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:10px;user-select:none;-webkit-user-select:none}
+.joy{width:132px;height:132px;flex:none;border-radius:50%;background:var(--box);border:2px solid var(--line);position:relative;touch-action:none}
+.joy::before{content:'';position:absolute;inset:30px;border-radius:50%;border:1.5px dashed var(--line)}
+.knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:var(--p);border:2px solid var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.act{flex:1;min-height:96px;border-radius:20px;font-size:19px;background:var(--box);word-break:keep-all;line-height:1.35;touch-action:manipulation}
+.act:not(:disabled){background:var(--p);border-color:var(--p)}
+.center{text-align:center}
+.big{font-family:'Black Han Sans';font-size:40px}
+.reslist{text-align:left;margin:12px 0}
+.reslist div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 2px}
+</style>
+</head>
+<body>
+
+<!-- ================= 선생님 화면 ================= -->
+<div id="teacher" class="hide">
+  <div class="thead">
+    <div style="flex:1">
+      <h1>수학 연구소 탈출</h1>
+      <div class="muted" style="margin-top:4px">중1 수학 방탈출 · 방 6개(소인수분해 → 정수와 유리수 → 문자와 식 → 좌표평면과 그래프 → 기본·평면도형 → 통계) · 18문항</div>
+      <div class="card" style="margin-top:14px">
+        <div id="noRoom">
+          <button class="main" id="mkRoom">수업 방 만들기</button>
+          <div class="muted" style="margin-top:8px">방을 만들면 QR이 생깁니다. 학생은 QR을 찍고 번호 또는 이름을 입력해 들어옵니다.</div>
+        </div>
+        <div id="hasRoom" class="hide">
+          <div style="display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap">
+            <div><div class="muted">방 번호</div><div class="roomno" id="roomNo">----</div></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="sub" id="qrBigBtn">QR 크게 보기</button>
+              <button id="newRoom">새 수업 방</button>
+            </div>
+          </div>
+          <div style="margin-top:12px;font-weight:700" id="stat">참여 0명 · 탈출 0명</div>
+          <div class="chips" id="chips"></div>
+          <div class="muted" id="stuUrl" style="margin-top:8px;word-break:break-all"></div>
+        </div>
+      </div>
+    </div>
+    <div id="qrBox"><div id="qr"></div><div class="muted" style="margin-top:6px" id="qrCap">방을 만들면 학생용 QR이 나타납니다</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <h2 style="font-size:22px">진행 현황</h2>
+        <div style="display:flex;gap:6px">
+          <button class="sub" data-sort="rank">순위순</button>
+          <button data-sort="name">이름순</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>순위</th><th>이름</th><th>현재 위치</th><th>진행</th><th>푼 문제</th><th>오답</th><th>힌트</th><th>기록</th></tr></thead>
+        <tbody id="tbody"><tr><td colspan="8" class="muted">아직 들어온 학생이 없습니다</td></tr></tbody>
+      </table></div>
+      <div class="muted" style="margin-top:8px">기록 = 걸린 시간 + 힌트 1번당 30초. 탈출한 학생은 기록이 짧은 순, 나머지는 많이 나아간 순입니다.</div>
+    </div>
+    <div class="card">
+      <h2 style="font-size:22px;margin-bottom:8px">방별 인원</h2>
+      <div class="dist" id="dist"></div>
+      <h2 style="font-size:18px;margin:16px 0 6px">학생이 많이 머문 방</h2>
+      <div class="muted" id="hard">-</div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <div class="muted">개인정보 보호를 위해 이름 대신 번호로 입장하게 하고, 수업이 끝나면 기록을 지워 주세요. 방 기록은 방을 만든 이 PC 브라우저에서만 보입니다.</div>
+    <button class="main" id="delAll">전체 삭제</button>
+  </div>
+</div>
+<div id="qrFull" class="hide"><div class="bh" style="font-size:42px" id="qrFullNo"></div><div id="qrBig"></div><button id="qrClose">닫기</button></div>
+
+<!-- ================= 학생 화면 ================= -->
+<div id="student" class="hide">
+  <audio id="bgm" src="bgm.mp3" loop preload="auto"></audio>
+  <!-- 입장 -->
+  <div id="sJoin">
+    <div style="padding-top:8vh" class="center">
+      <div class="muted">중1 수학 방탈출</div>
+      <h1 style="font-size:40px;margin:6px 0 14px">수학 연구소 탈출</h1>
+      <div class="card" style="text-align:left;line-height:1.7;font-size:15px">
+        비 오는 저녁, 수학 연구소 견학을 왔다가 정전과 함께 문이 모두 잠겼다.<br>
+        연구소에는 <b>방 6개</b>가 있고, 방마다 <b>물건 3개</b>에 수학 문제가 숨어 있다.<br>
+        조이스틱으로 걸어 다니며 물건을 조사하고, 문제를 풀면 물건에서 <b>숫자</b>가 나온다. 문에 그려진 <b>모양 순서</b>대로 숫자를 넣으면 다음 방으로 갈 수 있다.<br>
+        <span class="muted">틀리면 경보가 울려 10초 동안 잠기고, 힌트를 보면 기록에 30초가 더해진다.</span>
+      </div>
+      <div style="margin-top:16px;text-align:left">
+        <label class="muted" for="nm">번호 또는 이름</label>
+        <input id="nm" maxlength="20" placeholder="예: 10115" autocomplete="off" style="margin-top:6px">
+        <button class="main" id="joinBtn" style="width:100%;margin-top:10px;min-height:52px;font-size:18px">입장하기</button>
+        <div class="msg" id="joinMsg"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 게임 -->
+  <div id="sGame" class="hide">
+    <div class="top"><div class="t" id="gName"></div><div style="display:flex;gap:6px;align-items:center"><button class="sub" id="bgmBtn" style="min-height:36px;padding:0 10px;font-size:14px">음악 끄기</button><div class="timer" id="timer">00:00</div></div></div>
+    <div class="steps" id="steps"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <h2 id="rTitle" style="font-size:22px"></h2>
+      <div id="keys" class="keys"></div>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="cv"></canvas>
+      <div class="toast" id="toast"></div>
+      <div class="fade" id="fade"></div>
+    </div>
+    <div class="ctrl">
+      <div class="joy" id="joy"><div class="knob" id="knob"></div></div>
+      <button class="act" id="act" disabled>가까이 가 보자</button>
+    </div>
+    <div class="muted center" style="margin-top:6px">왼쪽 조이스틱으로 움직이고, 물건 가까이 가면 오른쪽 버튼을 누르세요. (PC: 방향키·스페이스)</div>
+  </div>
+
+  <!-- 자물쇠 시트 -->
+  <div class="modal hide" id="dModal">
+    <div class="sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="bh" style="font-size:20px">문의 자물쇠</div>
+        <button id="dClose">닫기</button>
+      </div>
+      <div class="muted" id="doorTip" style="margin-top:6px"></div>
+      <div class="lockrow" id="lock"></div>
+      <div class="pad" id="doorPad"></div>
+      <div class="msg" id="doorMsg"></div>
+    </div>
+  </div>
+
+  <!-- 탈출 -->
+  <div id="sEnd" class="hide center" style="padding-top:6vh">
+    <div class="muted">탈출 성공</div>
+    <div class="big" style="margin:6px 0">연구소를 빠져나왔다!</div>
+    <div class="card reslist" id="endList"></div>
+    <div class="msg" id="sendMsg"></div>
+    <button class="main hide" id="resend">선생님께 다시 보내기</button>
+  </div>
+
+  <!-- 문제 시트 -->
+  <div class="modal hide" id="qModal">
+    <div class="sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="bh" style="font-size:20px" id="qHead"></div>
+        <button id="qClose">닫기</button>
+      </div>
+      <div class="qtxt" id="qText"></div>
+      <div id="qFig"></div>
+      <div class="hintbox hide" id="qHint"></div>
+      <div class="ansbox"><div class="ansdisp" id="qAns"></div><div class="unit" id="qUnit"></div></div>
+      <div class="msg" id="qMsg"></div>
+      <div class="pad" id="qPad"></div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="sub" id="hintBtn" style="flex:1">힌트 (+30초)</button>
+        <button class="main" id="okBtn" style="flex:1.4">정답 확인</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- 공통 ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const F=(a,b)=>`<span class="frac"><span>${a}</span><span>${b}</span></span>`;
+const V=x=>`<i class="v">${x}</i>`;
+// 서버 대신 Firebase로 처리 (api.js)
+const apiReady=new Promise(r=>{if(window.__escApi)r();else window.addEventListener('esc-api-ready',r,{once:true})});
+const api=async(a,body)=>{await apiReady;return window.__escApi(a,body)};
+const fmt=s=>{s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const SHAPES={tri:'▲',cir:'●',sq:'■'};
+const SHAPE_NM={tri:'세모',cir:'동그라미',sq:'네모'};
+
+/* ---------- 물건 그림 ---------- */
+const P='#EF6F5E',PL='#FDE5E1',K='#222222',L='#E6E6E6';
+const ICON={
+ board:`<svg viewBox="0 0 48 48"><rect x="4" y="8" width="40" height="26" rx="3" fill="${PL}" stroke="${K}" stroke-width="2"/><path d="M12 18h10M12 25h16M30 18l6 7" stroke="${K}" stroke-width="2" fill="none"/><path d="M14 34l-4 8M34 34l4 8" stroke="${K}" stroke-width="2"/></svg>`,
+ drawer:`<svg viewBox="0 0 48 48"><rect x="6" y="8" width="36" height="34" rx="3" fill="#fff" stroke="${K}" stroke-width="2"/><path d="M6 25h36" stroke="${K}" stroke-width="2"/><rect x="20" y="14" width="8" height="4" rx="2" fill="${P}"/><rect x="20" y="31" width="8" height="4" rx="2" fill="${P}"/></svg>`,
+ clock:`<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="#fff" stroke="${K}" stroke-width="2"/><circle cx="24" cy="24" r="14" fill="${PL}"/><path d="M24 14v10l7 5" stroke="${K}" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`,
+ thermo:`<svg viewBox="0 0 48 48"><rect x="20" y="4" width="8" height="30" rx="4" fill="#fff" stroke="${K}" stroke-width="2"/><circle cx="24" cy="38" r="7" fill="${P}" stroke="${K}" stroke-width="2"/><rect x="22.5" y="16" width="3" height="20" fill="${P}"/><path d="M30 10h4M30 16h4M30 22h4" stroke="${K}" stroke-width="2"/></svg>`,
+ monitor:`<svg viewBox="0 0 48 48"><rect x="5" y="8" width="38" height="25" rx="3" fill="${PL}" stroke="${K}" stroke-width="2"/><path d="M11 22l6-6 6 8 5-4 8 6" stroke="${K}" stroke-width="2" fill="none"/><path d="M24 33v6M16 41h16" stroke="${K}" stroke-width="2.5"/></svg>`,
+ box:`<svg viewBox="0 0 48 48"><path d="M6 16l18-8 18 8v20l-18 8-18-8z" fill="#fff" stroke="${K}" stroke-width="2"/><path d="M6 16l18 8 18-8M24 24v20" stroke="${K}" stroke-width="2" fill="none"/><path d="M15 12l18 8" stroke="${P}" stroke-width="3"/></svg>`,
+ paper:`<svg viewBox="0 0 48 48"><path d="M10 4h20l8 8v32H10z" fill="#fff" stroke="${K}" stroke-width="2"/><path d="M30 4v8h8" fill="${PL}" stroke="${K}" stroke-width="2"/><path d="M15 20h18M15 27h18M15 34h11" stroke="${K}" stroke-width="2"/></svg>`,
+ keypad:`<svg viewBox="0 0 48 48"><rect x="10" y="4" width="28" height="40" rx="4" fill="#fff" stroke="${K}" stroke-width="2"/><rect x="14" y="8" width="20" height="8" rx="2" fill="${PL}"/>${[0,1,2].map(r=>[0,1,2].map(c=>`<circle cx="${17+c*7}" cy="${23+r*7}" r="2.4" fill="${r==2&&c==2?P:K}"/>`).join('')).join('')}</svg>`,
+ book:`<svg viewBox="0 0 48 48"><path d="M6 10c7-3 13-3 18 1 5-4 11-4 18-1v30c-7-3-13-3-18 1-5-4-11-4-18-1z" fill="#fff" stroke="${K}" stroke-width="2"/><path d="M24 11v30" stroke="${K}" stroke-width="2"/><path d="M28 16c4-1 7-1 10 0" stroke="${P}" stroke-width="3"/></svg>`,
+ radar:`<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="${PL}" stroke="${K}" stroke-width="2"/><circle cx="24" cy="24" r="10" fill="none" stroke="${K}" stroke-width="1.5"/><path d="M6 24h36M24 6v36" stroke="${K}" stroke-width="1.5"/><path d="M24 24L37 12" stroke="${P}" stroke-width="3"/><circle cx="31" cy="30" r="2.5" fill="${P}"/></svg>`,
+ map:`<svg viewBox="0 0 48 48"><path d="M5 10l12-4 14 4 12-4v32l-12 4-14-4-12 4z" fill="#fff" stroke="${K}" stroke-width="2"/><path d="M17 6v32M31 10v32" stroke="${K}" stroke-width="1.5"/><circle cx="24" cy="22" r="3" fill="${P}"/></svg>`,
+ safe:`<svg viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="36" rx="4" fill="#fff" stroke="${K}" stroke-width="2"/><circle cx="22" cy="24" r="9" fill="${PL}" stroke="${K}" stroke-width="2"/><path d="M22 15v4M22 29v4M13 24h4M27 24h4" stroke="${K}" stroke-width="2"/><rect x="34" y="19" width="3" height="10" rx="1.5" fill="${P}"/></svg>`,
+ ruler:`<svg viewBox="0 0 48 48"><path d="M6 36L36 6l6 6-30 30z" fill="${PL}" stroke="${K}" stroke-width="2"/><path d="M14 28l3 3M19 23l4 4M24 18l3 3M29 13l4 4" stroke="${K}" stroke-width="2"/></svg>`,
+ compass:`<svg viewBox="0 0 48 48"><circle cx="24" cy="8" r="4" fill="${P}" stroke="${K}" stroke-width="2"/><path d="M22 11L12 42M26 11l10 31" stroke="${K}" stroke-width="2.5"/><path d="M15 32h18" stroke="${K}" stroke-width="2"/></svg>`,
+ blueprint:`<svg viewBox="0 0 48 48"><rect x="5" y="8" width="38" height="32" rx="3" fill="#fff" stroke="${K}" stroke-width="2"/><path d="M12 32l8-14 8 14z" fill="${PL}" stroke="${K}" stroke-width="2"/><circle cx="33" cy="20" r="5" fill="none" stroke="${P}" stroke-width="2.5"/></svg>`,
+ chart:`<svg viewBox="0 0 48 48"><path d="M6 42h36M8 6v36" stroke="${K}" stroke-width="2"/><rect x="12" y="26" width="7" height="16" fill="${PL}" stroke="${K}" stroke-width="1.5"/><rect x="21" y="16" width="7" height="26" fill="${P}" stroke="${K}" stroke-width="1.5"/><rect x="30" y="22" width="7" height="20" fill="${PL}" stroke="${K}" stroke-width="1.5"/></svg>`,
+ cabinet:`<svg viewBox="0 0 48 48"><rect x="8" y="4" width="32" height="40" rx="3" fill="#fff" stroke="${K}" stroke-width="2"/><path d="M8 17h32M8 30h32" stroke="${K}" stroke-width="2"/>${[11,24,37].map(y=>`<rect x="20" y="${y-1}" width="8" height="3" rx="1.5" fill="${P}"/>`).join('')}</svg>`,
+ note:`<svg viewBox="0 0 48 48"><rect x="8" y="6" width="32" height="38" rx="3" fill="${PL}" stroke="${K}" stroke-width="2"/><path d="M14 4v6M22 4v6M30 4v6" stroke="${K}" stroke-width="2.5"/><path d="M14 20h20M14 27h20M14 34h12" stroke="${K}" stroke-width="2"/></svg>`
+};
+function sceneSVG(objs,doorShapes,open){
+  const xs=[60,180,300];
+  return `<svg viewBox="0 0 480 190">
+   <rect x="0" y="0" width="480" height="140" fill="#F7F7F7"/><rect x="0" y="140" width="480" height="50" fill="#fff"/>
+   <path d="M0 140h480" stroke="${L}" stroke-width="2"/>
+   ${objs.map((o,i)=>`<g transform="translate(${xs[i]-34},${62})"><g transform="scale(1.4)">${ICON[o.icon].replace('<svg viewBox="0 0 48 48">','').replace('</svg>','')}</g></g>
+     <text x="${xs[i]}" y="${170}" text-anchor="middle" font-size="20" fill="${K}">${SHAPES[o.mk]}</text>`).join('')}
+   <g transform="translate(386,30)">
+     <rect x="0" y="0" width="74" height="110" rx="6" fill="${open?'#fff':P}" stroke="${K}" stroke-width="2.5"/>
+     ${open?`<path d="M0 0l40 10v94L0 110z" fill="${P}" stroke="${K}" stroke-width="2.5"/>`:`<circle cx="60" cy="60" r="4" fill="${K}"/>`}
+     <rect x="9" y="12" width="56" height="26" rx="5" fill="#fff" stroke="${K}" stroke-width="1.5"/>
+     <text x="37" y="31" text-anchor="middle" font-size="15" fill="${K}">${doorShapes.map(s=>SHAPES[s]).join(' ')}</text>
+   </g>
+  </svg>`;
+}
+
+/* ---------- 그림(문항용) ---------- */
+const FIG_CUBOID=`<svg viewBox="0 0 260 170" style="width:100%;max-width:300px;display:block;margin:4px auto">
+ <g stroke="${K}" stroke-width="2" fill="none">
+  <path d="M40 60h140v90H40z"/><path d="M40 60l50-40h140l-50 40M230 20v90l-50 40"/>
+  <path d="M90 20v90h140M90 110l-50 40" stroke-dasharray="5 4"/>
+ </g>
+ <g font-size="16" font-family="Times New Roman" font-style="italic" fill="${K}">
+  <text x="78" y="16">A</text><text x="232" y="16">B</text><text x="186" y="56">C</text><text x="24" y="58">D</text>
+  <text x="96" y="106">E</text><text x="234" y="124">F</text><text x="186" y="166">G</text><text x="24" y="166">H</text>
+ </g></svg>`;
+const FIG_SQ=`<svg viewBox="0 0 300 92" style="width:100%;max-width:340px;display:block;margin:4px auto">
+ ${[[0,1],[1,2],[2,3]].map(([st,n],k)=>{const ox=10+k*100,s=12;const cells=[[0,0]];for(let i=1;i<=n;i++){cells.push([i,i],[-i,i],[i,-i],[-i,-i]);}
+ return `<g transform="translate(${ox+40},${46})">${cells.map(([x,y])=>`<rect x="${x*s-s/2}" y="${y*s-s/2}" width="${s}" height="${s}" fill="${PL}" stroke="${K}" stroke-width="1.5"/>`).join('')}</g><text x="${ox+40}" y="90" text-anchor="middle" font-size="12" fill="${K}">${n}단계</text>`}).join('')}
+</svg>`;
+
+/* ---------- 방·문항 데이터 ---------- */
+/* h: 정답 해시(정답은 화면 소스에 그대로 두지 않음), d: 숫자 열쇠 계산값 */
+const ROOMS=[
+ {t:'1번 방 · 소인수 연구실',story:'불이 꺼진 연구실. 칠판에는 소수가 가득 적혀 있고, 문 위에는 세 모양이 그려진 번호 자물쇠가 달려 있다.',door:['cir','sq','tri'],
+  objs:[
+   {icon:'board',nm:'칠판',mk:'tri'},
+   {icon:'drawer',nm:'서랍',mk:'cir'},
+   {icon:'clock',nm:'시계',mk:'sq'},
+  ]},
+ {t:'2번 방 · 온도 조절실',story:'영하와 영상을 오가는 온도계들이 깜박인다. 온도를 맞추지 못하면 이 방에서 나갈 수 없다.',door:['sq','tri','cir'],
+  objs:[
+   {icon:'thermo',nm:'온도계',mk:'tri'},
+   {icon:'monitor',nm:'모니터',mk:'cir'},
+   {icon:'box',nm:'상자',mk:'sq'},
+  ]},
+ {t:'3번 방 · 암호 해독실',story:'벽면 가득 문자 x와 y로 된 암호문이 붙어 있다. 암호를 풀어야 금고 같은 문이 열린다.',door:['tri','sq','cir'],
+  objs:[
+   {icon:'paper',nm:'암호문',mk:'tri'},
+   {icon:'keypad',nm:'키패드',mk:'cir'},
+   {icon:'book',nm:'암호책',mk:'sq'},
+  ]},
+ {t:'4번 방 · 레이더실',story:'레이더 화면에 좌표평면이 떠 있다. 침입자의 위치를 찾아 좌표를 입력해야 한다.',door:['cir','tri','sq'],
+  objs:[
+   {icon:'radar',nm:'레이더',mk:'tri'},
+   {icon:'map',nm:'지도',mk:'cir'},
+   {icon:'safe',nm:'금고',mk:'sq'},
+  ]},
+ {t:'5번 방 · 설계도 보관실',story:'자와 컴퍼스, 도형 설계도가 흩어져 있다. 설계도 속 숫자를 찾아야 비상구가 열린다.',door:['sq','cir','tri'],
+  objs:[
+   {icon:'blueprint',nm:'설계도',mk:'tri'},
+   {icon:'ruler',nm:'자',mk:'cir'},
+   {icon:'compass',nm:'컴퍼스',mk:'sq'},
+  ]},
+ {t:'6번 방 · 기록 보관실',story:'마지막 방이다. 연구소의 기록 장부를 분석하면 바깥으로 나가는 문이 열린다.',door:['tri','cir','sq'],
+  objs:[
+   {icon:'cabinet',nm:'서류함',mk:'tri'},
+   {icon:'note',nm:'출석부',mk:'cir'},
+   {icon:'chart',nm:'그래프',mk:'sq'},
+  ]}
+];
+const KEYS=[[[{"h": "e5e9f914defdbe9116ac50ae53eb9bff39058816bc36c79844072ec2a7673cfe", "d": 1}, {"h": "6a41aaa4adaeaaa3b5039af13fea984190f7a39132089941fc6cf7eee259219d", "d": 1}, {"h": "5dc71d03d8a8e3d14a10b2d8de306a4c6ca6a68e44a688668f858a86b8b852e7", "d": 8}, {"h": "6c5747b76dd95fd72d06294e344e30bf93f72562b7df3ae74218b9cca757d8bd", "d": 0}, {"h": "020ffffc8a1edb841e40e1f8c1124c2350835f56b0732eaf33a7f0cf01efe547", "d": 1}, {"h": "7e6a6af71343c18a0a46b9ded23a1653ca00d442a53ecb880535be7b181cad7f", "d": 4}, {"h": "4068bf3f823437df7d49c24afe4e516ef7bd3af78971b6cddb65c1ef1bd52753", "d": 8}, {"h": "e98b904fa2eb9d5cc6987d4140743cf4d6a4959601e41cb02543a9ad20d8a6be", "d": 8}, {"h": "44ac8f95b5aa619274474f3ff66912d99630a1d40a01902e7e465d4e08fc3009", "d": 1}, {"h": "7d5deab0036741a5b83325db49422b3b6220d6bba0f2de695060163fa42c762b", "d": 9}], [{"h": "a6e72be2b35ab67e46ed0c9f5b94ee0ef3446af4ffec549360428fdf49926de3", "d": 9}, {"h": "dc962c1438dee143c7c6583e4195c44d53b66a6427e83e5fe45430758c49bb2a", "d": 8}, {"h": "910d1298612d2840361e69aab913537f6f2651f80329007582b1d2dfc40c682c", "d": 7}, {"h": "3a111b3a66848ed29c5c26f4ff81b0689d2b9f30fa4db9d7ea5705e6e23f9cf5", "d": 9}, {"h": "71430927fb341d867722fb71f2b2c4941be6030d5e4ea2d05a0374f2da7961b3", "d": 7}, {"h": "410368d16776cc6f901ddc506625afef5986f95ff70522ce8d515568395c9808", "d": 0}, {"h": "4082bcf999b7afd3695d577a25db9f36ff552927eb1deab93be4b83e76cfa9a1", "d": 9}, {"h": "8030f40cf4675cd21effd3ce9661a7ba21c6519195892ffb6f9fa82034f8a92d", "d": 7}, {"h": "787e58ce5d007ed17fdc89ac0edaa5e7dbaf8ad70cfca20611df8b5d05e344a2", "d": 4}, {"h": "9f54bd20fd4fb8a45d7192f38111d0bee0aba88099121f3dc594ee61ea9289f4", "d": 6}], [{"h": "16bacdd24baa35522c9c06ee1289b7ab8bd6d525b82fe176daec6613b2f1e604", "d": 2}, {"h": "6ab9b59f91dc5dc2c790ab8d16364dd963c711bdbfab56f864a6e889b6420969", "d": 7}, {"h": "c8a9b713c1c36bbfa3dd08c994ceedc5eb8bcac94edc1c9e2aab58702addbd0d", "d": 2}, {"h": "5dbf38bb99a7c7a335fea98b09ed5aa529627168a592e538768c5c26db71442c", "d": 7}, {"h": "76f986fa6e2379001b1b53ed6cd46a8dc0db9a865274d09c65ddd2559ce91fdd", "d": 5}, {"h": "b18663dc33b367b4478b6019c1bc83a6214cbaecc71fdff30490d089758dd714", "d": 4}, {"h": "e8857574b81640bd32624cefc5a14bb783f46ce30f62fc13e88555912a705c58", "d": 4}, {"h": "1103eb8e80ad2ac97765c40618b2b166ea0dc678d540021540c4ab2c1c30c06a", "d": 9}, {"h": "bfbd181677e5146ef1ebc67da3531cac5bb5e1d104a60cc72bf7ea9564a93f05", "d": 2}, {"h": "aa215e6fefa25a0a4f7e16702cea25659d7b8ea3a7d445d8ca7ac2ef3a9e02cb", "d": 4}]], [[{"h": "983f322b36540be541498d075401c3869f6db3a5281646f014204bbbc4a35fba", "d": 7}, {"h": "0ebf5255fee6d9330ffea3810ad1193a31e658ad93bdb16f99d44cc0c5d845d2", "d": 7}, {"h": "86d67c053dab5d131af896d3ab655c612dff85e4193b1806d624c044ac8f2d1a", "d": 6}, {"h": "aa2e29c4dbe17a229816c4093b40d4aca54855c20fad8a003335dc8b35775903", "d": 0}, {"h": "d4b5ced3cf0d84a3d19d65f747899ba0432a7e2d4799a9c3953a17845053c87c", "d": 3}, {"h": "6473158d1cbf91ee9f205156fee0aa814089651b2a0cd9e073455a51577bcb08", "d": 8}, {"h": "05917882c7d59f1303c7278382f5149d8b4b091ec5c0e778ce5058a92e50b333", "d": 8}, {"h": "b3ca830bbd9a4c9ce9c1fac582e8b9dbfb7507dde9b0823fb5e5b99a046f6a0c", "d": 9}, {"h": "902e4b077b26544c8c28bcb58115602966f724e17e7df5086545362913a30057", "d": 0}, {"h": "f893ca38b5b8ecab9a04bfcd8be8dc4fb560699ba65c4c77f2f8dffcb45e373c", "d": 5}], [{"h": "6ba7ece34834f9e224fb266cf31c27a95b8d8181e6b48d33064b533dd7a62426", "d": 1}, {"h": "74566870e1222603d5e9191f2a7509997a25a7006cdbb42c8605b5e286d7d871", "d": 0}, {"h": "695f911963969222268ae7bbd849bd7a21fa10824b426c437e8d2f3a282bff1d", "d": 8}, {"h": "6d52e1946749f7289e0cc0fae694a27beac24ad3f384017c6a79f2a954fe939d", "d": 9}, {"h": "e4735ddfdcb1cc5927713183d669f56e20c86de9224cbbcf5f4d5fdb15c81e7e", "d": 8}, {"h": "05b928eca1de79a04f75cd3da42a4340ebd03c24226d55f7520e524a66038c26", "d": 1}, {"h": "eed902d7d3325c76d28ac5a242c582ce3479e532a4772705c41d11204cb061ee", "d": 5}, {"h": "421606d1eda96cdc414543a913dcd624dc6cc5661d888edb99deb849770f7c4f", "d": 9}, {"h": "15bccb3601cf1df746bf0a8ac14591aae75b766ae0f5cf705be4cc9758e6700e", "d": 8}, {"h": "c8273d540dee6e009bf900c9eee600c6da61431891fca9a6297b49777e77151a", "d": 3}], [{"h": "7267e370becbd10bafea17c7769fe5e5fe25fd11bd2a7031cbb4df7c900bf303", "d": 4}, {"h": "8a5ff6ba41a17d1fb48aa949bb4f282a1d80558c9b154141c13ad1469e3b59ac", "d": 3}, {"h": "00faaaa449a72ce4e374471586f3da0d1b9b9672353198fa7a825a5e7b68c891", "d": 3}, {"h": "5aa70350e5847a2153756246ab4510a5567651f384466fafe8bbd2800a601eba", "d": 4}, {"h": "058db8c3469452255ac0f89f5462bf736402c299366f27a8978b405929f3104b", "d": 1}, {"h": "4cad6af75aa25027f7ec02bd65afeb60152f8d2c40f3b3d6ea2695562f5d0fb8", "d": 7}, {"h": "37d312796027209a9d3f8c6c8280e5f70cb0f9cdc32a10195fe5394458556622", "d": 0}, {"h": "123674862c675fa3b827d0457c4b1cad17fc2fd79fcc237084177268e483195c", "d": 9}, {"h": "42ae8e10b4155a630fdccd4f5001593761528fa320346515f5fa8c8fa6314be6", "d": 9}, {"h": "d0257828acd6f7644a9a5cfa8d273d3a5c8c18dbe55c887cef0097fb5846f612", "d": 8}]], [[{"h": "486495d0ab3279f3c659bf898a68cf29ef3d759892beec19aef94e5e206ee145", "d": 3}, {"h": "13aa312bd3f50fe98e6d5c70e7bbe536384ae8863ad4b577d43e9964b7ac6328", "d": 3}, {"h": "4ab1dc6f165b8e1ffe8470d243af46cc18f867ea8ae3b135d99a71d082117952", "d": 6}, {"h": "93ce7379bc2062e0916d612ac44c9da4f794330c4f064f5e521f1fd78ccea959", "d": 7}, {"h": "aa879b32a31797b7e0dad53a3acaf02b51d178edf2f4b1c827377758eb5899a6", "d": 3}, {"h": "c4b7556ddd6abc14b9f6daaa0dace18a474beae4fe1c4e177224570422b1aedd", "d": 0}, {"h": "b1fe7627e519e928b67b7124f55e87f89de1444a8a0c143e6e5053b2747aeab5", "d": 0}, {"h": "1391f0bc33fb735f953b4ec02e1d04f29b2778d259f017891591037ba9f97480", "d": 2}, {"h": "7397319d91f576c75f67ba15dea441273c9f70f05fa2977133563941557201ef", "d": 4}, {"h": "0640940e2f52128fa6c1093efc55371d4bccd71fe5de05165570b9a2ac1f781f", "d": 4}], [{"h": "f2c4cda3aa127ed270f74599863a3c1aba031c1e3c1329fa2cdc20656cdf6b7d", "d": 6}, {"h": "17436daa91cae32f7d9c46b160c8d86b45d2d1be92cab342ba45216924e68902", "d": 1}, {"h": "c4497c3af12a5b3002f3db02a8414daca8953abe9ef19575fc6fd6608ea4322a", "d": 6}, {"h": "41ef1c49fd7e62c5a726d7e1884286e59aa80bf78c6fdfcf16cf3c6201543891", "d": 9}, {"h": "70d1f5c23303a72d21ae13042df7ee843ec5d36e40624c4c61a9aa25734ebe13", "d": 9}, {"h": "cf5576ef3a76d5e16292d11ea9758b6e8bb02362a609962e4b88b5d082a72954", "d": 4}, {"h": "926cfba0b9e90be6b70700622ff671e93aef7727c37e79e15bc2659fcb651dc0", "d": 1}, {"h": "7e7055cc0e34ef86fc41d8f04b6fcc91cd0247beb92efaff2469379b1453e7b3", "d": 6}, {"h": "24b8a916494831ff6fac315daba3a42ab5173daff5c6a6c79f5fc8ce0b3a5964", "d": 8}, {"h": "3865f799028e7bf6a89a2330af4415ac962528f6f9fbc9abe156b639282f8de9", "d": 9}], [{"h": "ca8d867a29b789ae07a9e331e5616f5697fdc64a4e284adadd3877dd5232fbb1", "d": 6}, {"h": "c5899ce66e3d98b4b5107ab6dc9a86fdf404f5a11caa8a84a4856d1d3eb68eac", "d": 3}, {"h": "5e55b4a14fc606971919b49ce8d95924077b0f392e769b2d4dab42f28d84064e", "d": 0}, {"h": "de7f20adf9aa2c065be15ca1dc168be2e9b83bc952e5e1840d90d0b387c22685", "d": 3}, {"h": "ca1fb4cf9f0ef3e131413de9376fff8de2a4b312150e70f8a984d860d2c34815", "d": 9}, {"h": "7feddde439cceb8d4c33941c3da9575a41673f8b3da83702ad04a8d8daf8642f", "d": 1}, {"h": "f7b226c7d771a5be3760e27e09b8e168f0b7910ea3cd671acd85f466bd924207", "d": 9}, {"h": "3485ea360a46e3f128a8557d6f51493030bcdc9f5cefc1950fc249b2f785053f", "d": 1}, {"h": "5f4869bd3f54fda224ff3591ab75658ee2867819731066ae00bf6cc7ffc6e85e", "d": 8}, {"h": "9a2788a33da358a41444e5db0b3c5aee4b6969088cbf84d3536a7bf1f873b36a", "d": 0}]], [[{"h": "404e65fb02402f8af7f3b3a67c49b434ccd2c967207ed9a74c8dda213113a157", "d": 9}, {"h": "51d02c29bff9bc03525e9f4b584b970233ff32b6c8b9e7cc2536e452dde90c55", "d": 6}, {"h": "6970dfed56d9b7fcd0bdf19a22ed81d28ad44c47d7a0d0e28cb97837499c58d9", "d": 6}, {"h": "3df10ebb4a20ecddcd65c0138e3e60834a04799f3b8a6e380a1ed83f4b654a24", "d": 1}, {"h": "a7a0394fa0351010e846ba6abef5cf73c4ff7fad1c7f255616c1afa0a7d49e7d", "d": 7}, {"h": "a1f13f55c06fedd589d438c6e452eed23a5ccf2fbd3857f0759aed7c3ff980cd", "d": 8}, {"h": "1cd3b67c8f61ad0684bc0cd842ac3f6f03cea31655d1602ad7006976e4698972", "d": 5}, {"h": "95894f51ce98c4951ed2ae734a3599eab7e6b26a98545a215c5b23b40d5c89a8", "d": 6}, {"h": "2e35b69c1f4ea67393a63cd038b807b8c1a9d51a662dcc72739fd5af40b9db1b", "d": 7}, {"h": "33f0dd3a68b60edfa8b8a049cab4ca67af9d7e30a32047c18277748f264e9a5d", "d": 9}], [{"h": "01e59367fe239d68d2c2607a88c7f9c90aa654e68f3e9d7033031395ff4cc8d4", "d": 3}, {"h": "98a63c3197c3ffcab90456da7e5ff0571f99cf282a3553f275b9b88d1685c200", "d": 8}, {"h": "569d3353b8b3663aeb2381290f95a879461c3cf19367deef16bcb709638e5a0d", "d": 9}, {"h": "66090763cdaa0fda9a7292b4aeb0f06e9aed2d7d98869a86906d0121e69c5d4c", "d": 5}, {"h": "b5ea3df76fecf3376e5a392f867de10930cbcee54e025c17a4d4474b9f48139c", "d": 4}, {"h": "a66f49ae4e5bf4861b2f6def0a2de1b7abca8dbadb3ec1e242eef199402033b9", "d": 0}, {"h": "0a608f208e8ceffa5894ed4d0e727a14a5d4d51ca79b075a5f008f93378b657e", "d": 9}, {"h": "7288bba67430c6c3f01e24eff16c2a9de7f6d4cc4a449e11e36ed0a85349d49a", "d": 2}, {"h": "3446ba07eedd01ac9880df2c8dce593db1dc8a52e06321d4685ce1dd01a6cf10", "d": 1}, {"h": "84149a8c17b73f90004d81156094f9576e134ac9618160661757038a83910fe7", "d": 7}], [{"h": "430106263698ada34e5ff412a1b4d213187daa5238e50f65c07c9546373b4abd", "d": 9}, {"h": "cfe242e20616a1eda16ec54e94ed1dd57bd683fc53298a0dbcdac5bde2ce5b94", "d": 2}, {"h": "ca5e11701a10208820315903868ce58d061cdaebafbdf15d4e941ce60c2f3cca", "d": 6}, {"h": "2697a20a4df1cacd1cd5afffcff2a0db44a402fad19847e69fa5458020fdaabd", "d": 3}, {"h": "2c8878f56f59fff9c7284702858873c10ba257e189c4faf427313c689ce1cc3e", "d": 8}, {"h": "fe8f5bbe0b64bd57ef7823b474e71022d9b666d118a3d43dc74fe3f842fb343f", "d": 5}, {"h": "442b63370c80ac2528a3c27b972286799d29bb33ec42b3f6f8d0de5b1b21486c", "d": 7}, {"h": "52df4cd72a6e6517f3889dd7d55f6cb6946446a732b52840df496fa91cd49ed1", "d": 5}, {"h": "99d7e47c245e575c599aaafd3b2f37575e0d5a52c7493154b3a36034fb5442c3", "d": 5}, {"h": "bece4c727bfa583718323dbd4161cd5c141436683f83cc868441ccd587f3b80f", "d": 8}]], [[{"h": "790beec9eff4d53a4373840c6f8074cdce20821e635051bf6b9bcbdda2c7e24c", "d": 4}, {"h": "d2570601a6a92b5af7ee5cd60284a349e066cbe88aeac82a0ef27754356e3d1a", "d": 6}, {"h": "956d470b02e984f78c96b6449776736c828fdb0f4e9f9bfa9a46b4ca9031ae8c", "d": 2}, {"h": "55f3eeef93a5e22248d7d4dcd41f8a20aae14d0b41e0aca39685e88e51d322df", "d": 5}, {"h": "89df71045bec44577cc34cad45e8dcc663f31f36d4f52fd3c53ced13c0034a58", "d": 8}, {"h": "0d81d3a501c71ce8d0c0f0facd7bc58fefd55ff85da5579f04dceaef5a779ba4", "d": 5}, {"h": "81a92708245fa269b2c3a238d7e21d2eb6646a45b8884fc2ae64243270122f90", "d": 4}, {"h": "731fb20477a3aba2554d055ab046ade5830b25fe81fd7512d79ecdca2049fe7b", "d": 8}, {"h": "22fb88a05c4bfb86a54109139779faa3eeccec953fc06e18358e044c8db5c63a", "d": 9}, {"h": "384772a54822a7d8056c9cb62c675515f8f2a008363e35c785a631d5b03c3cb9", "d": 4}], [{"h": "d647a91b8876cffc33d9101fa312a903e18d7ca755923f1d2378f4c36d8b1054", "d": 4}, {"h": "6957df426ec0129213705bb7a249ee35a00d2728a26980ad5556bd430837a389", "d": 2}, {"h": "c50f59c5a4d3e6b85f019f299b65ce023c3a9edf220cf3a30396eef0de97a47b", "d": 5}, {"h": "c2c2b9e49b851090646cdacc6276cf3af12e4f00e5e5dea0d9de4ffe6b621f0c", "d": 7}, {"h": "00e366e8d48dc9025a957903f6cde5e5bf34418a54a8e279cac6862d1759f8ab", "d": 9}, {"h": "d2d0fe33de9efd91930ed55b428beb02946bfeb55cdb97adeccb6907990ffffc", "d": 6}, {"h": "d5d3d7c17bd1213b9a228cb7b1b9036d47e875805487803d5d0ff8a89b3fc4f9", "d": 6}, {"h": "0bc617e09707336c79363cd984ac70f2ba37fd9472d4af4a5a702dffb1d6c480", "d": 8}, {"h": "9f2d8c0b095d2e80d69f2ef35554c65d4cd444321f868b7eaf909eaded1dc042", "d": 9}, {"h": "6b19511118b025eb2b38210a003e7d2f6b59ed351904d0d445648a988c2c482b", "d": 0}], [{"h": "0e620989b06ddac75122bba99ba66fa55ad3fa08eb6306e7e192abe6e62563c1", "d": 9}, {"h": "9a5e93bfd92513c5f0b369e1ca9d1cc460eb514396343438b07c3bdef1f14a1c", "d": 2}, {"h": "df046802a734b8fd4a16707000f554dca45f3a4fd1bf3591d859d3fe909e6e78", "d": 3}, {"h": "1279180118a05d7acbb610429f88009dc49850a670571f0361dd337d649ecf6e", "d": 7}, {"h": "a2eb7cf4ab15dc5f29e1d98c5ec6310bc9b84d6238518157cd27266504584f58", "d": 7}, {"h": "cb286ec2c36e9d383b0bddc5b6a75c2881131ce5df276b7253b8cd2feef0feff", "d": 7}, {"h": "e1056bf123d776d29d5723007a038a13a14dd521dc98e085cc81517430ac7bb5", "d": 7}, {"h": "273394b5e3dbc3a3677727a44051520d0d5907cba2ef69c86685385dfc3d166f", "d": 3}, {"h": "2bf22f87e3194ef6f7371c12069d0fe8b1c4a79248dd25bc996723f720d1d89c", "d": 5}, {"h": "c8b5330f3b8426e0863e33e5fdd066ac716f059f1d34b760c2d55cc9739fc2bf", "d": 7}]], [[{"h": "3fb55e96a66136901fa7b77b2d002ddd9676eab2d570705fd514250bb4fb839d", "d": 5}, {"h": "40b8f6481bf8d9ed556aaf45acb2fb34af71fb81ea2b48ce16e9cc22b7595532", "d": 6}, {"h": "0867ff03993780255b6b397a68d008c6e704fe8a86224cb3544c1dde8423ef0c", "d": 7}, {"h": "9aaf3b8c2b4359372b8317b67f4d33e7607163f701c895e3ac3f1f8129d5dd81", "d": 7}, {"h": "200abe38b31cb1fe7d1fd3b3ce73a7ecdc0fa6c7ef9c6a94db5eed76620342e4", "d": 3}, {"h": "83bb44a6f62450c2e67c19b3dbd387c1f04c70c47f2db4bd5ea13d87cb9f18e9", "d": 8}, {"h": "a12092d849b5c21172ecd79f7e8e32fb51826ee37ace5d253faea6358665834b", "d": 2}, {"h": "bbd99a73fda1a6d36264069114f0b1540932040fa65a483f459d0d2f69e8c6dc", "d": 9}, {"h": "ab6ba3272d4a5ca78161be74a891452201841bccb36b712e5edd5ff3f2a2766a", "d": 9}, {"h": "4b4bedf192556fa92671ba6322875f36f6cee50883d63e04f2d303dbb53aba94", "d": 9}], [{"h": "c02b9fd399da2ceb8f4a41544d442a875b7c7af873058cca0e6bad702c1b34f6", "d": 1}, {"h": "884bc2ddd96719d6826e766af5ecb6021bd9d2206197f2b322953ed5fded4640", "d": 2}, {"h": "a467c8955d235552dcdade982e30e26fc8deffc3f63659e3e866d2eac4d0e31c", "d": 4}, {"h": "9ef22fd01b479fbeb73ce1aaa5f397166a92dafe56543c2608d424bc46f46e87", "d": 7}, {"h": "57a65c39f0dcff9b2a5ea13b2503227c581bccaedc9bf6ac03d4dd4d854ea769", "d": 6}, {"h": "58ce90eb8c92b347edf153cf9661a1c4d85011767b245120c9a5264a466039c0", "d": 2}, {"h": "e89ce3cf83e64e5033f605a66d157251c1e94e6d4f4320a77a3c6341de6fe97c", "d": 3}, {"h": "88a3ad6d277a1c1b97c863bcc9098167b62c646e50e1b96945ef2242adf48e69", "d": 0}, {"h": "e5e971d7b54c62a372bd101ea8fd8f03e929e05abd25733ee1c141dfc8cc7b6e", "d": 0}, {"h": "d9eac355d3b51aa2b2c222b4cc32a1d66e75f2074cdd439fc9e34a2325bfed49", "d": 5}], [{"h": "4e59f46f07ec878d2c7b8a36802f4888a85d0726baa35d5568bcd628e9677177", "d": 7}, {"h": "d16a37af476c901a5cc84633ea3de238663a93831ca604ae316a0ae2c5655618", "d": 9}, {"h": "d622790d571204a6f0709182911a4057913994f63e046b0e424d5d2c233ccec8", "d": 4}, {"h": "37d2c2887e0ef3fb1a6256180d92571318ae1c4e50bf6fc5ec39d5cd5486f04a", "d": 7}, {"h": "85ed055851c33cca804e650b0368b4d314cbe66a5bd66dac47e881ef14066a32", "d": 5}, {"h": "98ddb659c1383ba5240854c7e167ee0efefce4b04197f22f8fef2d647362aa90", "d": 8}, {"h": "ba1475d4974cdcf58db9c07a2f879403fa396d1a1f29107c00a21c2a1521cf56", "d": 1}, {"h": "8acc9cf36c01466df562b62fbdc36ef073fda28491fa713dc2f566bdd82e4359", "d": 3}, {"h": "4b2d481d745d0061f0476f7502bfe2de62c1bf09ba70788e7613aa6271a00651", "d": 3}, {"h": "55a2b1c655bb1dcd665228a8d6cc2a4a01dc63beaf08a9d98c7ecd5377323f26", "d": 1}]]];
+const BANK=[[[{"q": "사탕 110개와 초콜릿 71개를 될 수 있는 대로 많은 학생에게 똑같이 나누어 주려고 했더니, 사탕은 5개가 남고 초콜릿은 4개가 모자랐다. 나누어 준 학생은 최대 몇 명인가?", "unit": "명", "hint": "실제로 나누어 준 사탕은 105개, 필요한 초콜릿은 75개이다. 두 수의 최대공약수를 구하자."}, {"q": "가로 4 cm, 세로 42 cm인 직사각형 모양의 타일을 같은 방향으로 빈틈없이 붙여서 가장 작은 정사각형을 만들려고 한다. 타일은 몇 장 필요한가?", "unit": "장", "hint": "정사각형의 한 변은 4와 42의 최소공배수이다. 가로, 세로에 각각 몇 장씩 들어가는지 곱하자."}, {"q": "사과를 한 상자에 8개씩 담아도, 18개씩 담아도 남거나 모자라지 않는다. 사과는 100개보다 적다고 할 때, 사과는 몇 개인가?", "unit": "개", "hint": "사과의 개수는 8과 18의 공배수이다. 100보다 작은 공배수를 찾자."}, {"q": "어떤 두 자연수의 최소공배수가 18일 때, 두 자연수의 공배수 중 100보다 작은 자연수는 모두 몇 개인가?", "unit": "개", "hint": "두 수의 공배수는 최소공배수 18의 배수이다."}, {"q": "연필 48자루와 지우개 72개를 될 수 있는 대로 많은 학생에게 남김없이 똑같이 나누어 주려고 한다. 최대 몇 명에게 나누어 줄 수 있는가?", "unit": "명", "hint": "48과 72의 최대공약수를 구하자."}, {"q": "가로 90 m, 세로 60 m인 직사각형 모양의 땅 둘레에 같은 간격으로 나무를 심으려고 한다. 네 모퉁이에는 반드시 심고, 간격은 될 수 있는 대로 넓게 할 때 나무 사이의 간격은 몇 m인가?", "unit": "m", "hint": "간격은 90과 60의 공약수여야 한다. 가장 넓은 간격은 최대공약수이다."}, {"q": "A 버스는 12분마다, B 버스는 18분마다 출발한다. 오전 7시에 두 버스가 동시에 출발했다면, 처음으로 다시 동시에 출발하는 것은 몇 분 후인가?", "unit": "분 후", "hint": "12와 18의 최소공배수를 구하자."}, {"q": "가로 12 cm, 세로 18 cm, 높이 8 cm인 직육면체 블록을 같은 방향으로 쌓아 가장 작은 정육면체를 만들려고 한다. 정육면체의 한 모서리는 몇 cm인가?", "unit": "cm", "hint": "한 모서리의 길이는 12, 18, 8의 최소공배수이다."}, {"q": "어떤 자연수로 50을 나누면 2가 남고, 75를 나누면 3이 남는다. 이러한 자연수 중 가장 큰 수는?", "unit": "", "hint": "50−2=48, 75−3=72는 모두 그 수로 나누어떨어진다. 48과 72의 최대공약수를 구하자."}, {"q": "4, 6, 9 중 어느 수로 나누어도 1이 남는 세 자리 자연수 중 가장 작은 수는?", "unit": "", "hint": "(그 수)−1은 4, 6, 9의 공배수이다. 최소공배수 36의 배수에 1을 더해 보자."}], [{"q": "2×2×3×3×3×4×4×5×5×5×6×6을 거듭제곱으로 나타내면 2<sup><i class=\"v\">a</i></sup>×3<sup><i class=\"v\">b</i></sup>×5<sup><i class=\"v\">c</i></sup>이다. <i class=\"v\">a</i>×<i class=\"v\">b</i>×<i class=\"v\">c</i>의 값은?", "unit": "", "hint": "4=2×2, 6=2×3으로 바꾸어 2, 3, 5가 각각 몇 번 곱해졌는지 세자."}, {"q": "두 수 2<sup>2</sup>×3<sup>4</sup>×7<sup>3</sup>, 2<sup>3</sup>×3<sup>2</sup>×5<sup>4</sup>의 최대공약수는 2<sup><i class=\"v\">a</i></sup>×3<sup><i class=\"v\">b</i></sup>, 최소공배수는 2<sup>3</sup>×3<sup>4</sup>×5<sup><i class=\"v\">c</i></sup>×7<sup><i class=\"v\">d</i></sup>이다. <i class=\"v\">a</i>+<i class=\"v\">b</i>+<i class=\"v\">c</i>+<i class=\"v\">d</i>의 값은?", "unit": "", "hint": "최대공약수는 공통인 소인수의 지수가 작은 쪽, 최소공배수는 큰 쪽을 택한다."}, {"q": "288을 소인수분해하면 <i class=\"v\">a</i><sup><i class=\"v\">m</i></sup>×<i class=\"v\">b</i><sup><i class=\"v\">n</i></sup>이다. (<i class=\"v\">a</i>&lt;<i class=\"v\">b</i>) <i class=\"v\">a</i>+<i class=\"v\">b</i>+<i class=\"v\">m</i>+<i class=\"v\">n</i>의 값은?", "unit": "", "hint": "288=2<sup>5</sup>×3<sup>2</sup>이다."}, {"q": "1×2×4×6×8×10=2<sup><i class=\"v\">a</i></sup>×3<sup><i class=\"v\">b</i></sup>×5<sup><i class=\"v\">c</i></sup>일 때, <i class=\"v\">a</i>+<i class=\"v\">b</i>+<i class=\"v\">c</i>의 값은?", "unit": "", "hint": "4=2<sup>2</sup>, 6=2×3, 8=2<sup>3</sup>, 10=2×5로 바꾸어 지수를 모두 더하자."}, {"q": "28에 가장 작은 자연수 <i class=\"v\">a</i>를 곱하여 어떤 자연수 <i class=\"v\">b</i>의 제곱이 되게 하려고 한다. <i class=\"v\">a</i>+<i class=\"v\">b</i>의 값은?", "unit": "", "hint": "28=2<sup>2</sup>×7이다. 모든 지수가 짝수가 되도록 7을 곱하자."}, {"q": "3×3×3×5×5×5×11×11을 거듭제곱으로 나타내면 3<sup><i class=\"v\">a</i></sup>×5<sup><i class=\"v\">b</i></sup>×11<sup><i class=\"v\">c</i></sup>이다. <i class=\"v\">a</i>+<i class=\"v\">b</i>+<i class=\"v\">c</i>의 값은?", "unit": "", "hint": "같은 수가 몇 번 곱해졌는지 세면 지수가 된다."}, {"q": "30의 소인수를 모두 더하면?", "unit": "", "hint": "30=2×3×5이다."}, {"q": "4×6×20을 소인수분해하면 <i class=\"v\">a</i><sup><i class=\"v\">m</i></sup>×<i class=\"v\">b</i><sup><i class=\"v\">n</i></sup>×<i class=\"v\">c</i><sup><i class=\"v\">k</i></sup>이다. 소인수 <i class=\"v\">a</i>, <i class=\"v\">b</i>, <i class=\"v\">c</i>를 모두 곱한 값은?", "unit": "", "hint": "4×6×20=480=2<sup>5</sup>×3×5이다."}, {"q": "두 수 2<sup>3</sup>×3×5<sup>2</sup>, 2<sup>5</sup>×3×7<sup>3</sup>의 최대공약수는?", "unit": "", "hint": "공통인 소인수 2와 3을 지수가 작은 쪽으로 곱하자."}, {"q": "72를 가장 작은 자연수 <i class=\"v\">a</i>로 나누어 어떤 자연수의 제곱이 되게 하려고 한다. <i class=\"v\">a</i>의 값은?", "unit": "", "hint": "72=2<sup>3</sup>×3<sup>2</sup>이다. 지수가 홀수인 소인수로 나누자."}], [{"q": "72의 약수는 모두 몇 개인가?", "unit": "개", "hint": "72=2<sup>3</sup>×3<sup>2</sup>이므로 (3+1)×(2+1)이다."}, {"q": "32의 약수의 개수와 72의 약수의 개수의 차는?", "unit": "", "hint": "32=2<sup>5</sup>, 72=2<sup>3</sup>×3<sup>2</sup>이다."}, {"q": "500의 약수는 모두 몇 개인가?", "unit": "개", "hint": "500=2<sup>2</sup>×5<sup>3</sup>이다."}, {"q": "두 수 2×3<sup>2</sup>×5, 3<sup>3</sup>×5의 공약수는 모두 몇 개인가?", "unit": "개", "hint": "공약수는 최대공약수 3<sup>2</sup>×5의 약수이다."}, {"q": "40의 약수는 모두 몇 개인가?", "unit": "개", "hint": "40=2<sup>3</sup>×5이다."}, {"q": "10 이하의 자연수 중에서 7과 서로소인 수는 모두 몇 개인가?", "unit": "개", "hint": "최대공약수가 1인 수를 찾는다. 7의 배수만 빼면 된다."}, {"q": "3<sup>3</sup> 이하의 자연수 중에서 3<sup>4</sup>과 서로소인 짝수는 모두 몇 개인가?", "unit": "개", "hint": "27 이하의 짝수 중에서 3의 배수(6의 배수)를 빼자."}, {"q": "2<sup>3</sup> 이하의 자연수 중에서 소수는 모두 몇 개인가?", "unit": "개", "hint": "8 이하의 소수를 모두 써 보자."}, {"q": "20을 나누어떨어지게 하는 한 자리 자연수를 모두 더하면?", "unit": "", "hint": "20의 약수 중 한 자리 수를 찾자."}, {"q": "30 이하의 소수는 모두 몇 개인가?", "unit": "개", "hint": "2, 3, 5, 7, 11, … 처럼 1과 자기 자신만을 약수로 갖는 수를 세자."}]], [[{"q": "<span class=\"frac\"><span>1</span><span>3</span></span> &lt; |<i class=\"v\">x</i>| &lt; <span class=\"frac\"><span>17</span><span>4</span></span>를 만족하는 정수 <i class=\"v\">x</i>는 모두 몇 개인가?", "unit": "개", "hint": "<span class=\"frac\"><span>17</span><span>4</span></span>=4.25이다. 절댓값이 1, 2, 3, 4인 정수를 세자."}, {"q": "절댓값이 5보다 크고 9 이하인 정수는 모두 몇 개인가?", "unit": "개", "hint": "절댓값이 6, 7, 8, 9인 정수를 양수, 음수 모두 세자."}, {"q": "절댓값이 3 이상 7 이하인 정수는 모두 몇 개인가?", "unit": "개", "hint": "절댓값이 3, 4, 5, 6, 7인 정수를 양수, 음수 모두 세자."}, {"q": "절댓값이 5보다 크고 13 이하인 정수는 모두 몇 개인가?", "unit": "개", "hint": "절댓값이 6부터 13까지인 정수를 양수, 음수 모두 세자."}, {"q": "절댓값이 <span class=\"frac\"><span>7</span><span>3</span></span> 이하인 정수의 개수를 <i class=\"v\">a</i>, 절댓값이 <span class=\"frac\"><span>13</span><span>4</span></span>보다 작은 자연수의 개수를 <i class=\"v\">b</i>라 할 때, <i class=\"v\">a</i>−<i class=\"v\">b</i>의 값은?", "unit": "", "hint": "<i class=\"v\">a</i>: −2부터 2까지, <i class=\"v\">b</i>: 1, 2, 3이다."}, {"q": "수직선에서 −3과 5 사이에 있는 정수는 모두 몇 개인가? (−3과 5는 빼고 센다.)", "unit": "개", "hint": "−2, −1, 0, 1, …, 4를 세자."}, {"q": "절댓값이 같고 부호가 반대인 두 수의 차가 14일 때, 두 수 중 큰 수는?", "unit": "", "hint": "두 수를 수직선에 나타내면 원점에서 같은 거리에 있다. 거리가 14의 절반이다."}, {"q": "−<span class=\"frac\"><span>5</span><span>2</span></span>와 <span class=\"frac\"><span>11</span><span>3</span></span> 사이에 있는 정수는 모두 몇 개인가?", "unit": "개", "hint": "−<span class=\"frac\"><span>5</span><span>2</span></span>=−2.5, <span class=\"frac\"><span>11</span><span>3</span></span>=3.6…이다."}, {"q": "수직선 위에서 −4를 나타내는 점을 오른쪽으로 9만큼 옮긴 점이 나타내는 수는?", "unit": "", "hint": "오른쪽으로 옮기면 그만큼 더한다."}, {"q": "−7보다 크고 2보다 작은 정수 중에서 가장 작은 수와 가장 큰 수의 합은?", "unit": "", "hint": "−7과 2는 들어가지 않는다. 가장 작은 수는 −6, 가장 큰 수는 1이다."}], [{"q": "−0.1의 역수를 <i class=\"v\">a</i>, <span class=\"frac\"><span>1</span><span>2</span></span>의 역수를 <i class=\"v\">b</i>라 할 때, <i class=\"v\">a</i>−<i class=\"v\">b</i>의 값은?", "unit": "", "hint": "−0.1=−<span class=\"frac\"><span>1</span><span>10</span></span>이므로 역수는 −10이다."}, {"q": "<i class=\"v\">n</i>이 짝수일 때, −(−1)<sup><i class=\"v\">n</i></sup>+(−1)<sup><i class=\"v\">n</i>+1</sup>+(−1)<sup><i class=\"v\">n</i>+2</sup>+(−1)<sup><i class=\"v\">n</i>+3</sup>의 값은?", "unit": "", "hint": "−1의 짝수 제곱은 1, 홀수 제곱은 −1이다."}, {"q": "(+28)÷(−7)의 값은?", "unit": "", "hint": "부호가 다른 두 수의 나눗셈은 음수이다."}, {"q": "5<sup>2</sup>−(5−7)×(−3)의 값은?", "unit": "", "hint": "괄호 → 거듭제곱 → 곱셈 → 뺄셈 순서로 계산하자."}, {"q": "세 유리수 <i class=\"v\">a</i>, <i class=\"v\">b</i>, <i class=\"v\">c</i>에 대하여 <i class=\"v\">a</i>×<i class=\"v\">b</i>=4, <i class=\"v\">a</i>×<i class=\"v\">c</i>=−5일 때, <i class=\"v\">a</i>×(<i class=\"v\">b</i>−<i class=\"v\">c</i>)의 값은?", "unit": "", "hint": "분배법칙: <i class=\"v\">a</i>×(<i class=\"v\">b</i>−<i class=\"v\">c</i>)=<i class=\"v\">a</i>×<i class=\"v\">b</i>−<i class=\"v\">a</i>×<i class=\"v\">c</i>"}, {"q": "세 정수 <i class=\"v\">a</i>, <i class=\"v\">b</i>, <i class=\"v\">c</i>에 대하여 <i class=\"v\">a</i>×<i class=\"v\">b</i>=2, <i class=\"v\">a</i>×<i class=\"v\">c</i>=−3일 때, <i class=\"v\">a</i>×(<i class=\"v\">b</i>+<i class=\"v\">c</i>)의 값은?", "unit": "", "hint": "분배법칙: <i class=\"v\">a</i>×(<i class=\"v\">b</i>+<i class=\"v\">c</i>)=<i class=\"v\">a</i>×<i class=\"v\">b</i>+<i class=\"v\">a</i>×<i class=\"v\">c</i>"}, {"q": "(−3)<sup>2</sup>÷(−<span class=\"frac\"><span>1</span><span>3</span></span>)의 값은?", "unit": "", "hint": "(−3)<sup>2</sup>=9이고, −<span class=\"frac\"><span>1</span><span>3</span></span>로 나누는 것은 −3을 곱하는 것과 같다."}, {"q": "(−6.4)÷(−0.8)의 값은?", "unit": "", "hint": "부호가 같으면 양수이다. 64÷8을 생각하자."}, {"q": "(−7.5)÷(+0.5)의 값은?", "unit": "", "hint": "7.5÷0.5=75÷5이다."}, {"q": "(−2)−(−3)+(−5)×2의 값은?", "unit": "", "hint": "곱셈을 먼저 하자: (−5)×2=−10"}], [{"q": "축구 대회에서 이기면 +3점, 득점이 있는 무승부는 +1점, 득점이 없는 무승부는 0점, 지면 −5점을 받는다. A팀은 6승 4무 3패이고, 무승부 중 2경기만 득점이 있었다. A팀의 승점은?", "unit": "점", "hint": "(+3)×6+(+1)×2+0×2+(−5)×3"}, {"q": "아침 기온이 −4 °C였는데 낮에 9 °C 올랐다가 밤에 다시 6 °C 내려갔다. 밤의 기온은 몇 °C인가?", "unit": "°C", "hint": "(−4)+(+9)+(−6)을 계산하자."}, {"q": "퀴즈에서 맞히면 +5점, 틀리면 −3점이다. 10문제 중 7문제를 맞히고 나머지는 틀렸다면 점수는?", "unit": "점", "hint": "(+5)×7+(−3)×3"}, {"q": "해수면을 0 m로 할 때, 해수면 아래 120 m에 있던 잠수함이 45 m 올라왔다. 지금 잠수함의 위치를 정수로 나타내면 몇 m인가?", "unit": "m", "hint": "해수면 아래는 음수로 나타낸다. (−120)+(+45)"}, {"q": "어떤 수에 −2를 곱해야 할 것을 잘못하여 더했더니 5가 되었다. 바르게 계산한 값은?", "unit": "", "hint": "어떤 수+(−2)=5이므로 어떤 수는 7이다."}, {"q": "어떤 수에서 −6을 빼야 할 것을 잘못하여 더했더니 −10이 되었다. 바르게 계산한 값은?", "unit": "", "hint": "어떤 수+(−6)=−10이므로 어떤 수는 −4이다."}, {"q": "계단 게임에서 이기면 3칸 올라가고 지면 2칸 내려간다. 처음 위치에서 10번 하여 6번 이기고 4번 졌다면, 처음 위치보다 몇 칸 위에 있는가?", "unit": "칸", "hint": "(+3)×6+(−2)×4"}, {"q": "통장에 5000원이 있었다. 3200원을 꺼내 쓰고 1500원을 다시 넣었다면 통장에 남은 돈은?", "unit": "원", "hint": "꺼낸 돈은 −, 넣은 돈은 +로 생각하자."}, {"q": "어느 날 최고 기온은 3 °C, 최저 기온은 −8 °C였다. 이날의 일교차는 몇 °C인가?", "unit": "°C", "hint": "일교차=(최고 기온)−(최저 기온)"}, {"q": "리그에서 이기면 +2점, 지면 −1점이다. 8경기에서 3승 5패를 했다면 점수는?", "unit": "점", "hint": "(+2)×3+(−1)×5"}]], [[{"q": "<i class=\"v\">x</i>=−1, <i class=\"v\">y</i>=6일 때, −7<i class=\"v\">x</i><sup>2</sup>+2<i class=\"v\">x</i><i class=\"v\">y</i>의 값은?", "unit": "", "hint": "<i class=\"v\">x</i><sup>2</sup>=(−1)<sup>2</sup>=1이다."}, {"q": "<i class=\"v\">x</i>=2, <i class=\"v\">y</i>=−3일 때, <i class=\"v\">x</i><sup>2</sup>−<i class=\"v\">x</i><i class=\"v\">y</i>−2<i class=\"v\">y</i><sup>2</sup>의 값은?", "unit": "", "hint": "음수를 대입할 때는 괄호를 씌우자."}, {"q": "<i class=\"v\">x</i>=−3, <i class=\"v\">y</i>=2일 때, <i class=\"v\">x</i><i class=\"v\">y</i>−<span class=\"frac\"><span>3<i class=\"v\">x</i>+2<i class=\"v\">y</i></span><span><i class=\"v\">x</i><sup>2</sup>−<i class=\"v\">y</i><sup>2</sup></span></span>의 값은?", "unit": "", "hint": "3<i class=\"v\">x</i>+2<i class=\"v\">y</i>=−5, <i class=\"v\">x</i><sup>2</sup>−<i class=\"v\">y</i><sup>2</sup>=5이다."}, {"q": "<i class=\"v\">x</i>=1, <i class=\"v\">y</i>=−2일 때, <i class=\"v\">x</i><sup>2</sup>−|<i class=\"v\">x</i>|<i class=\"v\">y</i>+<i class=\"v\">x</i>|<i class=\"v\">y</i>|+<i class=\"v\">y</i><sup>2</sup>의 값은?", "unit": "", "hint": "|1|=1, |−2|=2이다."}, {"q": "<i class=\"v\">x</i>=−3, <i class=\"v\">y</i>=4일 때, (<i class=\"v\">x</i>−<i class=\"v\">y</i>)(<i class=\"v\">x</i><sup>2</sup>+<i class=\"v\">x</i><i class=\"v\">y</i>+<i class=\"v\">y</i><sup>2</sup>)의 값은?", "unit": "", "hint": "앞 괄호는 −7, 뒤 괄호는 9−12+16이다."}, {"q": "<i class=\"v\">a</i>=−2일 때, <i class=\"v\">a</i><sup>2</sup>−<i class=\"v\">a</i>의 값은?", "unit": "", "hint": "(−2)<sup>2</sup>−(−2)"}, {"q": "<i class=\"v\">x</i>=<span class=\"frac\"><span>1</span><span>2</span></span>일 때, 6<i class=\"v\">x</i>−4의 값은?", "unit": "", "hint": "6×<span class=\"frac\"><span>1</span><span>2</span></span>=3이다."}, {"q": "<i class=\"v\">a</i>=3, <i class=\"v\">b</i>=−1일 때, 2<i class=\"v\">a</i><sup>2</sup>−5<i class=\"v\">a</i><i class=\"v\">b</i>의 값은?", "unit": "", "hint": "2×3<sup>2</sup>−5×3×(−1)"}, {"q": "<i class=\"v\">x</i>=−2일 때, −<i class=\"v\">x</i><sup>3</sup>+3<i class=\"v\">x</i>의 값은?", "unit": "", "hint": "(−2)<sup>3</sup>=−8이므로 −(−8)=8이다."}, {"q": "섭씨온도 <i class=\"v\">x</i> °C는 화씨온도로 (<span class=\"frac\"><span>9</span><span>5</span></span><i class=\"v\">x</i>+32) °F이다. 25 °C는 화씨 몇 °F인가?", "unit": "°F", "hint": "<span class=\"frac\"><span>9</span><span>5</span></span>×25=45이다."}], [{"q": "일차방정식 <span class=\"frac\"><span>1</span><span>3</span></span>(<i class=\"v\">x</i>+7)=<span class=\"frac\"><span>1</span><span>6</span></span><i class=\"v\">x</i>+2의 해는 <i class=\"v\">x</i>=□이다. □에 알맞은 수는?", "unit": "", "hint": "양변에 6을 곱하면 2(<i class=\"v\">x</i>+7)=<i class=\"v\">x</i>+12"}, {"q": "<i class=\"v\">x</i>에 대한 일차방정식 3<i class=\"v\">x</i>−<i class=\"v\">a</i>=4(<i class=\"v\">a</i>−<i class=\"v\">x</i>)+7의 해가 <i class=\"v\">x</i>=−4일 때, <i class=\"v\">a</i>의 값은?", "unit": "", "hint": "<i class=\"v\">x</i>=−4를 대입하면 −12−<i class=\"v\">a</i>=4<i class=\"v\">a</i>+16+7"}, {"q": "일차방정식 0.2(<i class=\"v\">x</i>−7)=0.4<i class=\"v\">x</i>−2의 해를 <i class=\"v\">x</i>=<i class=\"v\">a</i>라 할 때, <i class=\"v\">a</i><sup>2</sup>−3<i class=\"v\">a</i>−2의 값은?", "unit": "", "hint": "양변에 10을 곱하면 2(<i class=\"v\">x</i>−7)=4<i class=\"v\">x</i>−20, <i class=\"v\">x</i>=3이다."}, {"q": "<i class=\"v\">x</i>에 대한 일차방정식 <i class=\"v\">x</i>+2=3(<i class=\"v\">x</i>+<i class=\"v\">a</i>)의 해가 <i class=\"v\">x</i>=−5일 때, <i class=\"v\">a</i>의 값은?", "unit": "", "hint": "<i class=\"v\">x</i>=−5를 대입하면 −3=3(−5+<i class=\"v\">a</i>)"}, {"q": "(4<i class=\"v\">x</i>−8)÷(−<span class=\"frac\"><span>4</span><span>3</span></span>)을 계산하면 <i class=\"v\">a</i><i class=\"v\">x</i>+<i class=\"v\">b</i>일 때, <i class=\"v\">a</i>−<i class=\"v\">b</i>의 값은?", "unit": "", "hint": "−<span class=\"frac\"><span>4</span><span>3</span></span>로 나누는 것은 −<span class=\"frac\"><span>3</span><span>4</span></span>를 곱하는 것과 같다. 결과는 −3<i class=\"v\">x</i>+6"}, {"q": "(6<i class=\"v\">x</i>−21)÷(−<span class=\"frac\"><span>3</span><span>2</span></span>)을 계산했을 때 <i class=\"v\">x</i>의 계수를 <i class=\"v\">a</i>, 상수항을 <i class=\"v\">b</i>라 하면 <i class=\"v\">a</i>+<i class=\"v\">b</i>의 값은?", "unit": "", "hint": "−<span class=\"frac\"><span>2</span><span>3</span></span>를 곱하면 −4<i class=\"v\">x</i>+14"}, {"q": "등식 <i class=\"v\">x</i>+<i class=\"v\">a</i>+<i class=\"v\">b</i>=<i class=\"v\">b</i><i class=\"v\">x</i>−7이 <i class=\"v\">x</i>에 대한 항등식일 때, <i class=\"v\">a</i>+<i class=\"v\">b</i>의 값은?", "unit": "", "hint": "양변의 <i class=\"v\">x</i>의 계수와 상수항이 각각 같아야 한다: 1=<i class=\"v\">b</i>, <i class=\"v\">a</i>+<i class=\"v\">b</i>=−7"}, {"q": "두 일차방정식 0.07<i class=\"v\">x</i>−0.02=0.05<i class=\"v\">x</i>−0.2와 <span class=\"frac\"><span><i class=\"v\">a</i></span><span>3</span></span>(<i class=\"v\">x</i>−3)=−<span class=\"frac\"><span>1</span><span>9</span></span><i class=\"v\">x</i>+7의 해가 서로 같을 때, <i class=\"v\">a</i>의 값은?", "unit": "", "hint": "첫째 식의 해는 <i class=\"v\">x</i>=−9이다. 이것을 둘째 식에 대입하자."}, {"q": "일차방정식 5<i class=\"v\">x</i>−3=2<i class=\"v\">x</i>+12의 해는?", "unit": "", "hint": "<i class=\"v\">x</i>항은 왼쪽, 수는 오른쪽으로 이항: 3<i class=\"v\">x</i>=15"}, {"q": "일차방정식 4(<i class=\"v\">x</i>+1)=3<i class=\"v\">x</i>−5의 해는?", "unit": "", "hint": "괄호를 풀면 4<i class=\"v\">x</i>+4=3<i class=\"v\">x</i>−5"}], [{"q": "그림처럼 X자 모양으로 정사각형을 이어 붙인다. 1단계는 5개, 2단계는 9개, 3단계는 13개이다. 정사각형이 489개가 되는 것은 몇 단계인가?", "unit": "단계", "hint": "<i class=\"v\">n</i>단계의 정사각형은 4<i class=\"v\">n</i>+1(개)이다.", "fig": "FIG_SQ"}, {"q": "올해 해인이는 14세, 어머니는 43세이다. 어머니의 나이가 해인이의 나이의 2배가 되는 것은 몇 년 후인가?", "unit": "년 후", "hint": "<i class=\"v\">x</i>년 후: 43+<i class=\"v\">x</i>=2(14+<i class=\"v\">x</i>)"}, {"q": "사탕을 한 봉투에 5개씩 넣으면 12개가 남고, 6개씩 넣으면 마지막 봉투에 5개가 들어가고 빈 봉투 2개가 생긴다. 사탕은 모두 몇 개인가?", "unit": "개", "hint": "봉투가 <i class=\"v\">x</i>개이면 5<i class=\"v\">x</i>+12=6(<i class=\"v\">x</i>−3)+5"}, {"q": "수영장에서 같은 거리를 평영으로는 분속 20 m, 자유형으로는 분속 30 m로 갔더니 모두 10분이 걸렸다. 자유형으로 간 시간은 몇 분인가?", "unit": "분", "hint": "자유형 시간을 <i class=\"v\">x</i>분이라 하면 20(10−<i class=\"v\">x</i>)=30<i class=\"v\">x</i>"}, {"q": "넓이가 72 cm<sup>2</sup>인 사다리꼴의 윗변이 4 cm, 아랫변이 <i class=\"v\">x</i> cm, 높이가 12 cm일 때 <i class=\"v\">x</i>의 값은?", "unit": "", "hint": "<span class=\"frac\"><span>1</span><span>2</span></span>×(4+<i class=\"v\">x</i>)×12=72"}, {"q": "넓이가 36 cm<sup>2</sup>인 삼각형의 밑변이 <i class=\"v\">x</i> cm, 높이가 12 cm일 때 <i class=\"v\">x</i>의 값은?", "unit": "", "hint": "<span class=\"frac\"><span>1</span><span>2</span></span>×<i class=\"v\">x</i>×12=36"}, {"q": "연속하는 세 자연수의 합이 81일 때, 가장 큰 수는?", "unit": "", "hint": "세 수를 <i class=\"v\">x</i>−1, <i class=\"v\">x</i>, <i class=\"v\">x</i>+1로 놓으면 3<i class=\"v\">x</i>=81"}, {"q": "한 권에 700원인 공책과 한 자루에 500원인 연필을 합하여 10개 사고 6200원을 냈다. 공책은 몇 권 샀는가?", "unit": "권", "hint": "공책 <i class=\"v\">x</i>권: 700<i class=\"v\">x</i>+500(10−<i class=\"v\">x</i>)=6200"}, {"q": "학생들에게 공책을 나누어 주는데 4권씩 주면 6권이 남고, 5권씩 주면 4권이 모자란다. 학생은 몇 명인가?", "unit": "명", "hint": "학생 <i class=\"v\">x</i>명: 4<i class=\"v\">x</i>+6=5<i class=\"v\">x</i>−4"}, {"q": "어떤 수의 3배에 5를 더한 값은 그 수의 5배에서 9를 뺀 값과 같다. 어떤 수는?", "unit": "", "hint": "3<i class=\"v\">x</i>+5=5<i class=\"v\">x</i>−9"}]], [[{"q": "세 점 A(−2, −1), B(3, −1), C(3, 3)에 대하여 사각형 ABCD가 직사각형이 되도록 점 D를 잡을 때, 점 D의 <i class=\"v\">x</i>좌표와 <i class=\"v\">y</i>좌표의 합은?", "unit": "", "hint": "점 D는 A와 <i class=\"v\">x</i>좌표가 같고, C와 <i class=\"v\">y</i>좌표가 같다."}, {"q": "점 A(3−<i class=\"v\">x</i>, <i class=\"v\">x</i>−8)이 제3사분면 위의 점일 때, 자연수 <i class=\"v\">x</i>는 모두 몇 개인가?", "unit": "개", "hint": "3−<i class=\"v\">x</i>&lt;0, <i class=\"v\">x</i>−8&lt;0을 함께 만족해야 한다."}, {"q": "좌표평면 위의 세 점 A(−1, 2), B(1, 4), C(3, 2)를 꼭짓점으로 하는 삼각형 ABC의 넓이는?", "unit": "", "hint": "밑변 AC의 길이는 4, 높이는 4−2=2이다."}, {"q": "네 점 A(2, −4), B(4, −4), C(4, 1), D(2, 1)을 꼭짓점으로 하는 사각형 ABCD의 넓이는?", "unit": "", "hint": "가로는 4−2, 세로는 1−(−4)이다."}, {"q": "|<i class=\"v\">x</i>|=4, |<i class=\"v\">y</i>|=6을 만족하는 점 (<i class=\"v\">x</i>, <i class=\"v\">y</i>)를 모두 꼭짓점으로 하는 사각형의 넓이는?", "unit": "", "hint": "<i class=\"v\">x</i>는 ±4, <i class=\"v\">y</i>는 ±6이다. 가로 8, 세로 12인 직사각형이다."}, {"q": "<i class=\"v\">a</i>−<i class=\"v\">b</i>&lt;0, <i class=\"v\">a</i><i class=\"v\">b</i>&lt;0일 때, 점 (<i class=\"v\">a</i>, <i class=\"v\">b</i>)는 제몇 사분면 위의 점인가? (숫자만 입력)", "unit": "사분면", "hint": "<i class=\"v\">a</i><i class=\"v\">b</i>&lt;0이면 부호가 다르고, <i class=\"v\">a</i>&lt;<i class=\"v\">b</i>이므로 <i class=\"v\">a</i>&lt;0&lt;<i class=\"v\">b</i>"}, {"q": "점 A(<i class=\"v\">a</i>, 8−2<i class=\"v\">a</i>)는 <i class=\"v\">x</i>축 위의 점이고, 점 B(<span class=\"frac\"><span>1</span><span>4</span></span><i class=\"v\">b</i>−2, <i class=\"v\">b</i>)는 <i class=\"v\">y</i>축 위의 점이다. 원점 O에 대하여 삼각형 AOB의 넓이는?", "unit": "", "hint": "<i class=\"v\">x</i>축 위의 점은 <i class=\"v\">y</i>좌표가 0, <i class=\"v\">y</i>축 위의 점은 <i class=\"v\">x</i>좌표가 0이다."}, {"q": "점 (<i class=\"v\">a</i>+3, 2<i class=\"v\">a</i>−4)가 <i class=\"v\">y</i>축 위의 점일 때, 이 점의 <i class=\"v\">y</i>좌표는?", "unit": "", "hint": "<i class=\"v\">y</i>축 위의 점은 <i class=\"v\">x</i>좌표가 0이므로 <i class=\"v\">a</i>=−3"}, {"q": "점 P(−3, 5)와 <i class=\"v\">x</i>축에 대하여 대칭인 점을 Q(<i class=\"v\">a</i>, <i class=\"v\">b</i>)라 할 때, <i class=\"v\">a</i>+<i class=\"v\">b</i>의 값은?", "unit": "", "hint": "<i class=\"v\">x</i>축에 대칭이면 <i class=\"v\">y</i>좌표의 부호만 바뀐다."}, {"q": "세 점 O(0, 0), A(6, 0), B(0, −4)를 꼭짓점으로 하는 삼각형의 넓이는?", "unit": "", "hint": "밑변 6, 높이 4인 직각삼각형이다."}], [{"q": "점 (2<i class=\"v\">a</i>+3<i class=\"v\">b</i>, 5<i class=\"v\">a</i>)가 정비례 관계 <i class=\"v\">y</i>=5<i class=\"v\">x</i>의 그래프 위의 점일 때, <i class=\"v\">a</i>+3<i class=\"v\">b</i>의 값은?", "unit": "", "hint": "5<i class=\"v\">a</i>=5(2<i class=\"v\">a</i>+3<i class=\"v\">b</i>)를 정리하면 <i class=\"v\">a</i>=−3<i class=\"v\">b</i>"}, {"q": "점 (<i class=\"v\">a</i>+2, −2<i class=\"v\">a</i>+5)가 정비례 관계 <i class=\"v\">y</i>=−3<i class=\"v\">x</i>의 그래프 위의 점일 때, <i class=\"v\">a</i>의 값은?", "unit": "", "hint": "−2<i class=\"v\">a</i>+5=−3(<i class=\"v\">a</i>+2)"}, {"q": "휘발유 5 L로 75 km를 가는 자동차가 휘발유 <i class=\"v\">x</i> L로 <i class=\"v\">y</i> km를 간다. <i class=\"v\">y</i>=<i class=\"v\">a</i><i class=\"v\">x</i>일 때 <i class=\"v\">a</i>의 값은?", "unit": "", "hint": "1 L로 몇 km를 가는지 구하자."}, {"q": "정비례 관계 <i class=\"v\">y</i>=<i class=\"v\">a</i><i class=\"v\">x</i>의 그래프가 점 (4, −12)를 지날 때, <i class=\"v\">a</i>의 값은?", "unit": "", "hint": "−12=<i class=\"v\">a</i>×4"}, {"q": "정비례 관계 <i class=\"v\">y</i>=<i class=\"v\">a</i><i class=\"v\">x</i>의 그래프가 점 (−2, 6)을 지날 때, <i class=\"v\">x</i>=5이면 <i class=\"v\">y</i>의 값은?", "unit": "", "hint": "먼저 <i class=\"v\">a</i>=−3을 구하자."}, {"q": "<i class=\"v\">y</i>가 <i class=\"v\">x</i>에 정비례하고 <i class=\"v\">x</i>=3일 때 <i class=\"v\">y</i>=12이다. <i class=\"v\">x</i>=−2일 때 <i class=\"v\">y</i>의 값은?", "unit": "", "hint": "<i class=\"v\">y</i>=4<i class=\"v\">x</i>이다."}, {"q": "빈 물통에 1분에 3 L씩 물을 넣는다. <i class=\"v\">x</i>분 후 물의 양을 <i class=\"v\">y</i> L라 할 때, 물이 45 L가 되는 것은 몇 분 후인가?", "unit": "분 후", "hint": "<i class=\"v\">y</i>=3<i class=\"v\">x</i>에 <i class=\"v\">y</i>=45를 대입하자."}, {"q": "정비례 관계 <i class=\"v\">y</i>=<span class=\"frac\"><span>2</span><span>3</span></span><i class=\"v\">x</i>의 그래프 위에 점 (<i class=\"v\">a</i>, −4)가 있을 때, <i class=\"v\">a</i>의 값은?", "unit": "", "hint": "−4=<span class=\"frac\"><span>2</span><span>3</span></span>×<i class=\"v\">a</i>"}, {"q": "정비례 관계 <i class=\"v\">y</i>=<i class=\"v\">a</i><i class=\"v\">x</i>와 반비례 관계 <i class=\"v\">y</i>=<span class=\"frac\"><span><i class=\"v\">b</i></span><span><i class=\"v\">x</i></span></span>의 그래프가 두 점 (2, 6), (<i class=\"v\">c</i>, −6)에서 만날 때, <i class=\"v\">a</i>+<i class=\"v\">b</i>+<i class=\"v\">c</i>의 값은?", "unit": "", "hint": "(2, 6)을 대입하면 <i class=\"v\">a</i>=3, <i class=\"v\">b</i>=12이다."}, {"q": "점 (3, <i class=\"v\">b</i>)가 정비례 관계 <i class=\"v\">y</i>=−4<i class=\"v\">x</i>의 그래프 위에 있을 때, <i class=\"v\">b</i>의 값은?", "unit": "", "hint": "<i class=\"v\">x</i>=3을 대입하자."}], [{"q": "반비례 관계 <i class=\"v\">y</i>=<span class=\"frac\"><span><i class=\"v\">a</i></span><span><i class=\"v\">x</i></span></span>의 그래프가 두 점 (2, 3), (<i class=\"v\">b</i>, −7)을 지날 때, <i class=\"v\">a</i>÷<i class=\"v\">b</i>의 값은?", "unit": "", "hint": "(2, 3)을 대입하면 <i class=\"v\">a</i>=6이다."}, {"q": "반비례 관계 <i class=\"v\">y</i>=<span class=\"frac\"><span><i class=\"v\">a</i></span><span><i class=\"v\">x</i></span></span>의 그래프가 두 점 (−5, <i class=\"v\">m</i>), (2, <i class=\"v\">n</i>)을 지나고 <i class=\"v\">m</i>−<i class=\"v\">n</i>=−7일 때, <i class=\"v\">a</i>의 값은?", "unit": "", "hint": "<i class=\"v\">m</i>=−<span class=\"frac\"><span><i class=\"v\">a</i></span><span>5</span></span>, <i class=\"v\">n</i>=<span class=\"frac\"><span><i class=\"v\">a</i></span><span>2</span></span>를 대입하자."}, {"q": "반비례 관계 <i class=\"v\">y</i>=<span class=\"frac\"><span><i class=\"v\">a</i></span><span><i class=\"v\">x</i></span></span>의 그래프가 두 점 (4, −3), (<i class=\"v\">b</i>, 12)를 지날 때, <i class=\"v\">a</i>−<i class=\"v\">b</i>의 값은?", "unit": "", "hint": "(4, −3)에서 <i class=\"v\">a</i>=−12이다."}, {"q": "반비례 관계 <i class=\"v\">y</i>=<span class=\"frac\"><span><i class=\"v\">a</i></span><span><i class=\"v\">x</i></span></span>의 그래프가 점 (−3, 7)을 지난다. 이 그래프 위의 점 중 <i class=\"v\">x</i>좌표와 <i class=\"v\">y</i>좌표가 모두 정수인 점은 몇 개인가?", "unit": "개", "hint": "<i class=\"v\">a</i>=−21이다. 21의 약수를 양수, 음수로 생각하자."}, {"q": "<i class=\"v\">y</i>가 <i class=\"v\">x</i>에 반비례하고 <i class=\"v\">x</i>=4일 때 <i class=\"v\">y</i>=6이다. <i class=\"v\">x</i>=−3일 때 <i class=\"v\">y</i>의 값은?", "unit": "", "hint": "<i class=\"v\">x</i><i class=\"v\">y</i>=24이다."}, {"q": "반비례 관계 <i class=\"v\">y</i>=<span class=\"frac\"><span><i class=\"v\">a</i></span><span><i class=\"v\">x</i></span></span>의 그래프가 점 (3, −4)를 지날 때, <i class=\"v\">a</i>의 값은?", "unit": "", "hint": "<i class=\"v\">a</i>=<i class=\"v\">x</i>×<i class=\"v\">y</i>"}, {"q": "넓이가 36 cm<sup>2</sup>인 직사각형의 가로를 <i class=\"v\">x</i> cm, 세로를 <i class=\"v\">y</i> cm라 하자. 가로가 9 cm일 때 세로는 몇 cm인가?", "unit": "cm", "hint": "<i class=\"v\">x</i><i class=\"v\">y</i>=36"}, {"q": "맞물려 도는 두 톱니바퀴 A, B가 있다. 톱니가 30개인 A가 1분에 4바퀴 돌 때, 톱니가 20개인 B는 1분에 몇 바퀴 도는가?", "unit": "바퀴", "hint": "(톱니 수)×(회전 수)가 서로 같다."}, {"q": "반비례 관계 <i class=\"v\">y</i>=<span class=\"frac\"><span>12</span><span><i class=\"v\">x</i></span></span>의 그래프 위의 점 중 <i class=\"v\">x</i>좌표와 <i class=\"v\">y</i>좌표가 모두 자연수인 점은 몇 개인가?", "unit": "개", "hint": "12의 약수의 개수와 같다."}, {"q": "반비례 관계 <i class=\"v\">y</i>=<span class=\"frac\"><span><i class=\"v\">a</i></span><span><i class=\"v\">x</i></span></span>의 그래프가 점 (2, −9)를 지날 때, <i class=\"v\">x</i>=−6이면 <i class=\"v\">y</i>의 값은?", "unit": "", "hint": "<i class=\"v\">a</i>=2×(−9)=−18"}]], [[{"q": "그림과 같은 직육면체에서 모서리 AE와 꼬인 위치에 있는 모서리는 모두 몇 개인가?", "unit": "개", "hint": "AE와 만나지도 평행하지도 않은 모서리이다. BC, CD, FG, GH를 확인하자.", "fig": "FIG_CUBOID"}, {"q": "그림과 같은 직육면체에서 모서리 EH와 평행한 면은 모두 몇 개인가?", "unit": "개", "hint": "EH를 포함하지 않으면서 EH와 만나지 않는 면을 찾자.", "fig": "FIG_CUBOID"}, {"q": "둘레가 27 cm이고 세 변의 길이가 <i class=\"v\">a</i> cm, <i class=\"v\">a</i> cm, <i class=\"v\">b</i> cm인 이등변삼각형은 모두 몇 가지인가? (단, <i class=\"v\">a</i>, <i class=\"v\">b</i>는 서로 다른 자연수)", "unit": "가지", "hint": "2<i class=\"v\">a</i>+<i class=\"v\">b</i>=27이고 <i class=\"v\">b</i>&lt;2<i class=\"v\">a</i>여야 삼각형이 된다."}, {"q": "그림과 같은 직육면체에서 모서리 BF와 평행한 모서리는 모두 몇 개인가?", "unit": "개", "hint": "BF와 같은 방향(세로)인 모서리를 찾자.", "fig": "FIG_CUBOID"}, {"q": "두 직선이 한 점에서 만날 때 생기는 맞꼭지각의 크기가 각각 (3<i class=\"v\">x</i>+10)°, (5<i class=\"v\">x</i>−30)°이다. <i class=\"v\">x</i>의 값은?", "unit": "", "hint": "맞꼭지각의 크기는 서로 같다."}, {"q": "한 직선 위에서 이웃한 두 각의 크기가 <i class=\"v\">x</i>°, (2<i class=\"v\">x</i>+30)°이다. <i class=\"v\">x</i>의 값은?", "unit": "", "hint": "평각은 180°이다."}, {"q": "직각을 세 각으로 나누었더니 각의 크기가 <i class=\"v\">x</i>°, 2<i class=\"v\">x</i>°, 3<i class=\"v\">x</i>°였다. <i class=\"v\">x</i>의 값은?", "unit": "", "hint": "<i class=\"v\">x</i>+2<i class=\"v\">x</i>+3<i class=\"v\">x</i>=90"}, {"q": "시계가 3시 30분을 가리킬 때, 시침과 분침이 이루는 각 중 작은 쪽의 크기는 몇 도인가?", "unit": "°", "hint": "분침은 180°, 시침은 3시에서 15° 더 간 105° 위치에 있다."}, {"q": "평면 위에 어느 세 점도 한 직선 위에 있지 않은 서로 다른 점 5개가 있다. 두 점을 지나는 직선은 모두 몇 개 그을 수 있는가?", "unit": "개", "hint": "5개 중 2개를 고르는 방법의 수이다."}, {"q": "길이가 20 cm인 선분 AB의 중점을 M, 선분 AM의 중점을 N이라 할 때, 선분 NB의 길이는?", "unit": "cm", "hint": "AM=10 cm, AN=5 cm이다."}], [{"q": "모든 변의 길이와 모든 내각의 크기가 같은 다각형의 대각선이 54개이다. 이 다각형은 정□각형이다. □에 알맞은 수는?", "unit": "", "hint": "<i class=\"v\">n</i>각형의 대각선의 개수는 <span class=\"frac\"><span><i class=\"v\">n</i>(<i class=\"v\">n</i>−3)</span><span>2</span></span>이다."}, {"q": "한 꼭짓점에서 그을 수 있는 대각선이 4개인 다각형의 대각선은 모두 몇 개인가?", "unit": "개", "hint": "한 꼭짓점에서 대각선이 4개이면 칠각형이다."}, {"q": "한 꼭짓점에서 그을 수 있는 대각선이 5개인 다각형의 대각선은 모두 몇 개인가?", "unit": "개", "hint": "팔각형이다."}, {"q": "내각의 크기의 합이 1080°인 다각형의 변의 개수를 <i class=\"v\">a</i>, 대각선의 개수를 <i class=\"v\">b</i>라 할 때, <i class=\"v\">a</i>+<i class=\"v\">b</i>의 값은?", "unit": "", "hint": "180°×(<i class=\"v\">n</i>−2)=1080°에서 <i class=\"v\">n</i>=8"}, {"q": "십일각형의 대각선은 모두 몇 개인가?", "unit": "개", "hint": "<span class=\"frac\"><span>11×8</span><span>2</span></span>"}, {"q": "어떤 다각형의 한 꼭짓점에서 대각선 1개를 그었더니 삼각형과 오각형으로 나누어졌다. 이 다각형의 대각선은 모두 몇 개인가?", "unit": "개", "hint": "꼭짓점은 3+5−2=6개이므로 육각형이다."}, {"q": "정육각형의 한 내각의 크기는 몇 도인가?", "unit": "°", "hint": "육각형의 내각의 합은 720°이다."}, {"q": "정십각형의 한 외각의 크기는 몇 도인가?", "unit": "°", "hint": "외각의 크기의 합은 항상 360°이다."}, {"q": "삼각형의 세 내각의 크기의 비가 2 : 3 : 4일 때, 가장 큰 내각의 크기는 몇 도인가?", "unit": "°", "hint": "180°×<span class=\"frac\"><span>4</span><span>9</span></span>"}, {"q": "오각형의 내각의 크기의 합은 몇 도인가?", "unit": "°", "hint": "180°×(5−2)"}], [{"q": "반지름이 4 cm이고 넓이가 10π cm<sup>2</sup>인 부채꼴의 호의 길이는 몇 π cm인가?", "unit": "π cm", "hint": "(부채꼴의 넓이)=<span class=\"frac\"><span>1</span><span>2</span></span>×(반지름)×(호의 길이)"}, {"q": "반지름이 6 cm이고 중심각이 60°인 부채꼴의 호의 길이는 몇 π cm인가?", "unit": "π cm", "hint": "2π×6×<span class=\"frac\"><span>60</span><span>360</span></span>"}, {"q": "반지름이 6 cm이고 중심각이 120°인 부채꼴의 넓이는 몇 π cm<sup>2</sup>인가?", "unit": "π cm²", "hint": "π×6<sup>2</sup>×<span class=\"frac\"><span>120</span><span>360</span></span>"}, {"q": "겉넓이가 294 cm<sup>2</sup>인 정육면체의 한 모서리의 길이는 몇 cm인가?", "unit": "cm", "hint": "한 면의 넓이는 294÷6이다."}, {"q": "밑면의 반지름이 3 cm, 높이가 5 cm인 원기둥의 부피는 몇 π cm<sup>3</sup>인가?", "unit": "π cm³", "hint": "(밑넓이)×(높이)=π×3<sup>2</sup>×5"}, {"q": "반지름이 3 cm인 구의 부피는 몇 π cm<sup>3</sup>인가?", "unit": "π cm³", "hint": "(구의 부피)=<span class=\"frac\"><span>4</span><span>3</span></span>π<i class=\"v\">r</i><sup>3</sup>"}, {"q": "반지름이 5 cm인 구의 겉넓이는 몇 π cm<sup>2</sup>인가?", "unit": "π cm²", "hint": "(구의 겉넓이)=4π<i class=\"v\">r</i><sup>2</sup>"}, {"q": "밑면의 반지름이 3 cm, 높이가 4 cm인 원뿔의 부피는 몇 π cm<sup>3</sup>인가?", "unit": "π cm³", "hint": "<span class=\"frac\"><span>1</span><span>3</span></span>×π×3<sup>2</sup>×4"}, {"q": "육각기둥의 면의 개수, 꼭짓점의 개수, 모서리의 개수를 모두 더하면?", "unit": "", "hint": "면 8개, 꼭짓점 12개, 모서리 18개이다."}, {"q": "반지름이 8 cm인 원에서 호의 길이가 4π cm인 부채꼴의 중심각은 몇 도인가?", "unit": "°", "hint": "원의 둘레는 16π cm이다. 호의 길이는 둘레의 몇 분의 몇인가?"}]], [[{"q": "다음 자료의 중앙값은?<div style=\"text-align:center;font-size:19px;margin-top:6px\">11 &nbsp; 7 &nbsp; 13 &nbsp; 9</div>", "unit": "", "hint": "작은 수부터 늘어놓고 가운데 두 값의 평균을 구하자."}, {"q": "다음 자료의 중앙값은?<div style=\"text-align:center;font-size:19px;margin-top:6px\">5 &nbsp; 8 &nbsp; 3 &nbsp; 9 &nbsp; 6 &nbsp; 8 &nbsp; 10</div>", "unit": "", "hint": "7개이므로 작은 쪽에서 4번째 값이다."}, {"q": "다음 자료의 평균은?<div style=\"text-align:center;font-size:19px;margin-top:6px\">4 &nbsp; 7 &nbsp; 9 &nbsp; 6 &nbsp; 9</div>", "unit": "", "hint": "(자료의 합)÷(자료의 개수)"}, {"q": "수학 시험 4번의 평균이 80점이다. 5번째 시험에서 몇 점을 받아야 5번의 평균이 82점이 되는가?", "unit": "점", "hint": "5번의 합계는 82×5, 4번의 합계는 80×4이다."}, {"q": "다음 자료의 평균이 9일 때, <i class=\"v\">x</i>의 값은?<div style=\"text-align:center;font-size:19px;margin-top:6px\">6 &nbsp; 8 &nbsp; <i class=\"v\">x</i> &nbsp; 10</div>", "unit": "", "hint": "6+8+<i class=\"v\">x</i>+10=9×4"}, {"q": "다음 자료를 작은 값부터 늘어놓은 것이다. 중앙값이 16일 때 <i class=\"v\">x</i>의 값은?<div style=\"text-align:center;font-size:19px;margin-top:6px\">12 &nbsp; 15 &nbsp; <i class=\"v\">x</i> &nbsp; 20</div>", "unit": "", "hint": "중앙값은 (15+<i class=\"v\">x</i>)÷2이다."}, {"q": "학생 5명의 키의 평균은 152 cm이다. 이 중 키가 160 cm인 학생 1명을 빼면 나머지 4명의 평균은 몇 cm인가?", "unit": "cm", "hint": "5명의 키의 합은 760 cm이다."}, {"q": "1부터 9까지의 자연수의 평균은?", "unit": "", "hint": "1+2+…+9=45"}, {"q": "다음 자료의 평균이 5일 때, <i class=\"v\">x</i>의 값은?<div style=\"text-align:center;font-size:19px;margin-top:6px\">2 &nbsp; 4 &nbsp; 4 &nbsp; 5 &nbsp; 7 &nbsp; 8 &nbsp; <i class=\"v\">x</i></div>", "unit": "", "hint": "7개의 합이 35가 되어야 한다."}, {"q": "다음 자료의 중앙값은?<div style=\"text-align:center;font-size:19px;margin-top:6px\">21 &nbsp; 25 &nbsp; 32 &nbsp; 34 &nbsp; 38 &nbsp; 40 &nbsp; 47</div>", "unit": "", "hint": "7개이므로 4번째 값이다."}], [{"q": "학생 8명의 일주일 운동 시간이다. 최빈값은?<div style=\"text-align:center;font-size:19px;margin-top:6px\">4 &nbsp; 7 &nbsp; 4 &nbsp; 6 &nbsp; 3 &nbsp; 1 &nbsp; 7 &nbsp; 4 <span class=\"muted\">(시간)</span></div>", "unit": "시간", "hint": "가장 많이 나오는 값을 찾자."}, {"q": "학생 7명의 신발 크기이다. 최빈값은?<div style=\"text-align:center;font-size:19px;margin-top:6px\">240 &nbsp; 250 &nbsp; 245 &nbsp; 250 &nbsp; 235 &nbsp; 250 &nbsp; 245 <span class=\"muted\">(mm)</span></div>", "unit": "mm", "hint": "각 값이 몇 번 나오는지 세자."}, {"q": "다음 자료의 최빈값이 5이고 평균이 5일 때, <i class=\"v\">x</i>의 값은?<div style=\"text-align:center;font-size:19px;margin-top:6px\">2 &nbsp; 3 &nbsp; 3 &nbsp; 5 &nbsp; 5 &nbsp; 5 &nbsp; <i class=\"v\">x</i></div>", "unit": "", "hint": "7개의 합이 35가 되어야 한다."}, {"q": "다음 자료의 최빈값과 평균이 같을 때, <i class=\"v\">x</i>의 값은?<div style=\"text-align:center;font-size:19px;margin-top:6px\">6 &nbsp; 8 &nbsp; 8 &nbsp; <i class=\"v\">x</i> &nbsp; 10</div>", "unit": "", "hint": "최빈값이 8이므로 평균도 8이다: 6+8+8+<i class=\"v\">x</i>+10=40"}, {"q": "다음 자료의 중앙값, 최빈값, 평균이 모두 7일 때, <i class=\"v\">x</i>의 값은?<div style=\"text-align:center;font-size:19px;margin-top:6px\">3 &nbsp; 5 &nbsp; 7 &nbsp; 7 &nbsp; 8 &nbsp; 9 &nbsp; <i class=\"v\">x</i></div>", "unit": "", "hint": "7개의 합이 49가 되어야 한다."}, {"q": "다음 줄기와 잎 그림에서 최빈값은?<table class=\"mini\"><tr><th>줄기</th><th>잎</th></tr><tr><td>1</td><td>2 5 7</td></tr><tr><td>2</td><td>0 3 3 3 8</td></tr><tr><td>3</td><td>1 4</td></tr></table><div class=\"muted\" style=\"text-align:center\">(1|2는 12)</div>", "unit": "", "hint": "잎 3이 세 번 나오는 줄기를 찾자."}, {"q": "다음 줄기와 잎 그림에서 잎이 가장 많은 줄기는?<table class=\"mini\"><tr><th>줄기</th><th>잎</th></tr><tr><td>1</td><td>2 5 7</td></tr><tr><td>2</td><td>0 3 3 3 8</td></tr><tr><td>3</td><td>1 4</td></tr></table><div class=\"muted\" style=\"text-align:center\">(1|2는 12)</div>", "unit": "", "hint": "줄기마다 잎의 개수를 세자."}, {"q": "다음 자료의 중앙값과 최빈값의 합은?<div style=\"text-align:center;font-size:19px;margin-top:6px\">1 &nbsp; 2 &nbsp; 2 &nbsp; 2 &nbsp; 3 &nbsp; 5 &nbsp; 6 &nbsp; 8 &nbsp; 9</div>", "unit": "", "hint": "중앙값은 5번째 값, 최빈값은 가장 많이 나오는 값이다."}, {"q": "다음 자료의 최빈값이 8이고 평균이 6일 때, <i class=\"v\">a</i>의 값은?<div style=\"text-align:center;font-size:19px;margin-top:6px\"><i class=\"v\">a</i> &nbsp; 3 &nbsp; 8 &nbsp; 8 &nbsp; 6</div>", "unit": "", "hint": "5개의 합이 30이 되어야 한다."}, {"q": "야구 선수 8명이 친 홈런 개수이다. 최빈값은?<div style=\"text-align:center;font-size:19px;margin-top:6px\">12 &nbsp; 15 &nbsp; 15 &nbsp; 18 &nbsp; 20 &nbsp; 20 &nbsp; 20 &nbsp; 25</div>", "unit": "개", "hint": "가장 많이 나오는 값을 찾자."}], [{"q": "어느 반 학생들의 편의점 방문 횟수를 조사했더니 5회 이상 6회 미만인 학생이 12명이고, 이는 전체의 24 %였다. 전체 학생은 몇 명인가?", "unit": "명", "hint": "(전체)×<span class=\"frac\"><span>24</span><span>100</span></span>=12"}, {"q": "학생 40명 중 30 %가 안경을 썼다. 안경을 쓴 학생은 몇 명인가?", "unit": "명", "hint": "40×<span class=\"frac\"><span>30</span><span>100</span></span>"}, {"q": "다음 도수분포표에서 <i class=\"v\">a</i>의 값은?<table class=\"mini\"><tr><th>통학 시간(분)</th><th>학생 수(명)</th></tr><tr><td>0 이상 ~ 10 미만</td><td>3</td></tr><tr><td>10 ~ 20</td><td>7</td></tr><tr><td>20 ~ 30</td><td><i class=\"v\">a</i></td></tr><tr><td>30 ~ 40</td><td>4</td></tr><tr><td>합계</td><td>20</td></tr></table>", "unit": "", "hint": "도수를 모두 더하면 20이다."}, {"q": "다음 도수분포표에서 통학 시간이 20분 이상인 학생은 전체의 몇 %인가?<table class=\"mini\"><tr><th>통학 시간(분)</th><th>학생 수(명)</th></tr><tr><td>0 이상 ~ 10 미만</td><td>3</td></tr><tr><td>10 ~ 20</td><td>7</td></tr><tr><td>20 ~ 30</td><td>6</td></tr><tr><td>30 ~ 40</td><td>4</td></tr><tr><td>합계</td><td>20</td></tr></table>", "unit": "%", "hint": "(20분 이상인 학생 수)÷20×100"}, {"q": "다음 도수분포표에서 계급의 크기는 몇 cm인가?<table class=\"mini\"><tr><th>키(cm)</th><th>학생 수(명)</th></tr><tr><td>150 이상 ~ 155 미만</td><td>4</td></tr><tr><td>155 ~ 160</td><td>7</td></tr><tr><td>160 ~ 165</td><td>9</td></tr><tr><td>165 ~ 170</td><td>5</td></tr><tr><td>합계</td><td>25</td></tr></table>", "unit": "cm", "hint": "한 계급의 양 끝 값의 차이다."}, {"q": "계급의 크기가 10이고 도수의 합이 15인 히스토그램이 있다. 각 직사각형의 넓이의 합은?", "unit": "", "hint": "(직사각형 넓이의 합)=(계급의 크기)×(도수의 합)"}, {"q": "다음 도수분포표에서 독서량이 20권 이상인 학생은 전체의 몇 %인가?<table class=\"mini\"><tr><th>독서량(권)</th><th>학생 수(명)</th></tr><tr><td>0 이상 ~ 10 미만</td><td>2</td></tr><tr><td>10 ~ 20</td><td>5</td></tr><tr><td>20 ~ 30</td><td>8</td></tr><tr><td>30 ~ 40</td><td>3</td></tr><tr><td>40 ~ 50</td><td>2</td></tr><tr><td>합계</td><td>20</td></tr></table>", "unit": "%", "hint": "20권 이상: 8+3+2명"}, {"q": "어느 학교 학생 300명 중 18 %가 휴식을 취하고 싶다고 답했다. 이 학생은 몇 명인가?", "unit": "명", "hint": "300×<span class=\"frac\"><span>18</span><span>100</span></span>"}, {"q": "다음 도수분포표에서 <i class=\"v\">x</i>의 값은?<table class=\"mini\"><tr><th>키(cm)</th><th>학생 수(명)</th></tr><tr><td>150 이상 ~ 155 미만</td><td>4</td></tr><tr><td>155 ~ 160</td><td><i class=\"v\">x</i></td></tr><tr><td>160 ~ 165</td><td>9</td></tr><tr><td>165 ~ 170</td><td>5</td></tr><tr><td>합계</td><td>25</td></tr></table>", "unit": "", "hint": "도수를 모두 더하면 25이다."}, {"q": "다음 도수분포표에서 기록이 좋은 쪽(긴 쪽)부터 4번째인 학생이 속한 계급의 도수는?<table class=\"mini\"><tr><th>기록(m)</th><th>학생 수(명)</th></tr><tr><td>10 이상 ~ 15 미만</td><td>2</td></tr><tr><td>15 ~ 20</td><td>6</td></tr><tr><td>20 ~ 25</td><td>9</td></tr><tr><td>25 ~ 30</td><td>3</td></tr><tr><td>합계</td><td>20</td></tr></table>", "unit": "명", "hint": "긴 쪽부터 25~30 m에 3명이 있으므로 4번째는 그다음 계급이다."}]]];
+const FIGS={FIG_SQ,FIG_CUBOID};
+/* 방 번호마다 물건별로 후보 10개 중 하나를 고른다 (같은 방 학생은 같은 문제) */
+function pickOf(room,r,o){let h=2166136261;for(const ch of String(room)+'|'+r+'|'+o){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}h^=h>>>16;h=Math.imul(h,0x85ebca6b)>>>0;h^=h>>>13;h=Math.imul(h,0xc2b2ae35)>>>0;h^=h>>>16;return (h>>>0)%BANK[r][o].length}
+
+/* ---------- 역할 나누기 ---------- */
+const params=new URLSearchParams(location.search);
+const ROOM=params.get('room');
+if(ROOM){initStudent()}else{initTeacher()}
+
+/* ===================== 선생님 ===================== */
+function initTeacher(){
+  $('#teacher').classList.remove('hide');
+  let key=null,room=null,sortBy='rank',timerId=null;
+  try{key=localStorage.getItem('esc_tkey');room=localStorage.getItem('esc_room')}catch(e){}
+  if(!key){key=crypto.getRandomValues(new Uint32Array(4)).join('-');try{localStorage.setItem('esc_tkey',key)}catch(e){}}
+  const stuUrl=r=>location.origin+location.pathname+'?room='+r;
+  function drawQR(el,text,size){el.innerHTML='';try{new QRCode(el,{text,width:size,height:size,correctLevel:QRCode.CorrectLevel.M})}catch(e){el.innerHTML=`<div style="word-break:break-all;font-size:14px">${esc(text)}</div>`}}
+  function show(){
+    if(!room){$('#noRoom').classList.remove('hide');$('#hasRoom').classList.add('hide');return}
+    $('#noRoom').classList.add('hide');$('#hasRoom').classList.remove('hide');
+    $('#roomNo').textContent=room;$('#stuUrl').textContent='학생 주소: '+stuUrl(room);
+    drawQR($('#qr'),stuUrl(room),180);$('#qrCap').textContent='방 '+room+' · QR을 찍고 입장';
+    refresh();clearInterval(timerId);timerId=setInterval(refresh,4000);
+  }
+  async function makeRoom(){
+    try{const r=await api('room',{key});room=r.room;try{localStorage.setItem('esc_room',room)}catch(e){}show()}catch(e){alert('방을 만들지 못했습니다. 잠시 후 다시 눌러 주세요.')}
+  }
+  $('#mkRoom').onclick=makeRoom;
+  $('#newRoom').onclick=()=>{if(confirm('새 수업 방을 만들까요? 지금 방의 결과는 이 화면에서 더 이상 보이지 않습니다.'))makeRoom()};
+  $('#qrBigBtn').onclick=()=>{$('#qrFull').classList.remove('hide');$('#qrFullNo').textContent='방 번호 '+room;drawQR($('#qrBig'),stuUrl(room),600)};
+  $('#qrClose').onclick=()=>$('#qrFull').classList.add('hide');
+  document.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{sortBy=b.dataset.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.className=x===b?'sub':'');refresh()});
+  $('#delAll').onclick=async()=>{
+    if(!room)return;
+    if(!confirm('이 방의 모든 기록과 참여자를 지웁니다. 되돌릴 수 없습니다. 지울까요?'))return;
+    try{await api('delete',{room,key,all:true});refresh()}catch(e){alert('삭제하지 못했습니다.')}
+  };
+  let last=[];
+  async function refresh(){
+    if(!room)return;
+    try{const r=await api('list',{room,key});last=r.players||[];render()}catch(e){}
+  }
+  const score=p=>p.sec+p.hints*30;
+  function render(){
+    const ps=[...last];
+    const done=ps.filter(p=>p.done);
+    $('#stat').textContent=`참여 ${ps.length}명 · 탈출 ${done.length}명`;
+    $('#chips').innerHTML=ps.sort((a,b)=>a.at-b.at).map(p=>`<span class="chip ${p.done?'done':''}">${esc(p.name)}${p.done?' · 탈출':''}</span>`).join('');
+    const ranked=[...ps].sort((a,b)=>(b.done-a.done)||(a.done&&b.done?score(a)-score(b):(b.solved-a.solved)||(b.stage-a.stage)||(score(a)-score(b))));
+    const rankOf=new Map(ranked.map((p,i)=>[p.name,i+1]));
+    const list=sortBy==='name'?[...ps].sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true})):ranked;
+    $('#tbody').innerHTML=list.length?list.map(p=>{const rk=rankOf.get(p.name);const cls=p.done&&rk===1?'r1':(p.done&&rk<=3?'r2':'');
+      return `<tr class="${cls}"><td>${rk}</td><td>${esc(p.name)}</td><td>${p.done?'<b>탈출!</b>':(p.stage+1)+'번 방'}</td>
+      <td><div class="pbar"><div style="width:${Math.round(p.solved/18*100)}%"></div></div></td>
+      <td>${p.solved}/18</td><td>${p.wrong}</td><td>${p.hints}</td><td>${fmt(score(p))}</td></tr>`}).join(''):`<tr><td colspan="8" class="muted">아직 들어온 학생이 없습니다</td></tr>`;
+    const cnt=[0,0,0,0,0,0,0];ps.forEach(p=>cnt[p.done?6:Math.min(p.stage,5)]++);
+    const mx=Math.max(1,...cnt);
+    const labels=['1번 방','2번 방','3번 방','4번 방','5번 방','6번 방','탈출'];
+    $('#dist').innerHTML=labels.map((l,i)=>`<div class="row"><b>${l}</b><div class="bar" style="width:${Math.max(2,cnt[i]/mx*70)}%"></div><span>${cnt[i]}명</span></div>`).join('');
+    const stuck=cnt.slice(0,6).map((c,i)=>[c,i]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]);
+    $('#hard').textContent=stuck.length?`지금 학생이 가장 많이 머물러 있는 곳: ${stuck[0][1]+1}번 방 (${ROOMS[stuck[0][1]].t.split('· ')[1]}) ${stuck[0][0]}명`:'-';
+  }
+  show();
+}
+
+/* ===================== 학생 ===================== */
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const csum=s=>[...s].reduce((a,c)=>a+c.charCodeAt(0),0);
+
+function initStudent(){
+  $('#student').classList.remove('hide');
+  /* 배경 음악: 휴대폰은 화면을 한 번 눌러야 소리가 나므로 입장 버튼·첫 터치 때 시작 */
+  const bgm=$('#bgm');bgm.volume=0.35;
+  let musicOn=true;try{musicOn=sessionStorage.getItem('esc_music')!=='off'}catch(e){}
+  const setBtn=()=>{$('#bgmBtn').textContent=musicOn?'음악 끄기':'음악 켜기'};setBtn();
+  const playBgm=()=>{if(musicOn&&bgm.paused){const p=bgm.play();if(p&&p.catch)p.catch(()=>{})}};
+  $('#bgmBtn').onclick=e=>{e.stopPropagation();musicOn=!musicOn;try{sessionStorage.setItem('esc_music',musicOn?'on':'off')}catch(e){}if(musicOn)playBgm();else bgm.pause();setBtn()};
+  document.addEventListener('pointerdown',e=>{if(e.target.id!=='bgmBtn')playBgm()});document.addEventListener('keydown',playBgm);
+  const SK='esc_'+ROOM;
+  let st=null;
+  const save=()=>{try{sessionStorage.setItem(SK,JSON.stringify(st))}catch(e){}};
+  try{st=JSON.parse(sessionStorage.getItem(SK)||'null')}catch(e){}
+  if(st&&st.name){enter(st.name,true)}
+  $('#joinBtn').onclick=()=>{const n=$('#nm').value.trim();if(!n){$('#joinMsg').textContent='번호 또는 이름을 입력하세요';return}enter(n,false)};
+  $('#nm').addEventListener('keydown',e=>{if(e.key==='Enter')$('#joinBtn').click()});
+
+  async function enter(name,auto){
+    $('#joinMsg').textContent='들어가는 중…';
+    try{
+      const c=await api('check?room='+encodeURIComponent(ROOM));
+      if(!c.ok){$('#joinMsg').textContent='없는 방이에요. 선생님 화면의 QR을 다시 찍어 주세요.';return}
+      await api('join',{room:ROOM,name});
+    }catch(e){$('#joinMsg').textContent='연결이 안 돼요. 다시 눌러 주세요.';return}
+    if(!st||st.name!==name){st={name,stage:0,solved:{},digits:{},wrong:0,hints:0,hinted:{},start:Date.now(),end:null,lockUntil:0}}
+    save();
+    $('#sJoin').classList.add('hide');
+    if(st.end){showEnd()}else{$('#sGame').classList.remove('hide');startGame()}
+  }
+
+  const nSolved=()=>Object.keys(st.solved).length;
+  const elapsed=()=>Math.round(((st.end||Date.now())-st.start)/1000);
+  async function report(){
+    const body={room:ROOM,name:st.name,stage:st.stage,solved:nSolved(),wrong:st.wrong,hints:st.hints,sec:Math.min(36000,elapsed())};
+    try{await api('progress',body);return true}catch(e){return false}
+  }
+  /* ====== 걸어 다니는 방 ====== */
+  const W=340,H=420,WALL=14,PR=13,SPEED=150,REACH=50;
+  const DOOR={x:140,w:60};
+  // 방마다 물건 위치(가운데 좌표)와 가구(장애물)
+  const LAYOUT=[
+   {o:[[62,96],[278,196],[78,300]],ob:[[150,214,64,36],[236,86,60,26]]},
+   {o:[[276,92],[62,206],[268,318]],ob:[[146,150,36,96],[40,96,52,26]]},
+   {o:[[66,92],[272,236],[150,300]],ob:[[200,120,90,30],[40,186,70,30]]},
+   {o:[[282,96],[58,170],[272,300]],ob:[[120,226,100,30],[110,110,30,60]]},
+   {o:[[62,100],[276,170],[86,306]],ob:[[180,250,110,30],[130,140,40,40]]},
+   {o:[[274,96],[66,214],[272,312]],ob:[[40,110,60,28],[150,190,40,100]]}
+  ];
+  const cv=$('#cv'),cx=cv.getContext('2d');
+  const DPR=Math.min(3,window.devicePixelRatio||1);
+  cv.width=W*DPR;cv.height=H*DPR;
+  const IMG={};
+  for(const k in ICON){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(ICON[k].replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '));IMG[k]=im}
+  let pl={x:170,y:380,dir:-Math.PI/2},near=null,doorOpen=false,leaving=false,frozen=false;
+  const input={x:0,y:0},keysDown={};
+  const objRect=(i)=>{const [x,y]=LAYOUT[st.stage].o[i];return [x-28,y-28,56,56]};
+  function solids(){
+    const L=LAYOUT[st.stage];const r=L.ob.slice();
+    L.o.forEach((_,i)=>r.push(objRect(i)));
+    r.push([0,0,W,WALL],[0,H-WALL,W,WALL],[0,0,WALL,H],[W-WALL,0,WALL,H]);
+    if(doorOpen){r.splice(r.length-4,1,[0,0,DOOR.x,WALL],[DOOR.x+DOOR.w,0,W-DOOR.x-DOOR.w,WALL])}
+    return r;
+  }
+  const hit=(x,y,rs)=>rs.some(([rx,ry,rw,rh])=>{const qx=Math.max(rx,Math.min(x,rx+rw)),qy=Math.max(ry,Math.min(y,ry+rh));return (x-qx)**2+(y-qy)**2<PR*PR});
+  function step(dt){
+    let vx=input.x,vy=input.y;
+    const kx=(keysDown.ArrowRight||keysDown.d?1:0)-(keysDown.ArrowLeft||keysDown.a?1:0),ky=(keysDown.ArrowDown||keysDown.s?1:0)-(keysDown.ArrowUp||keysDown.w?1:0);
+    if(kx||ky){const m=Math.hypot(kx,ky);vx=kx/m;vy=ky/m}
+    if(frozen||leaving)vx=vy=0;
+    if(vx||vy){
+      pl.dir=Math.atan2(vy,vx);
+      const rs=solids(),nx=pl.x+vx*SPEED*dt,ny=pl.y+vy*SPEED*dt;
+      if(!hit(nx,pl.y,rs))pl.x=nx;
+      if(!hit(pl.x,ny,rs))pl.y=ny;
+    }
+    if(doorOpen&&!leaving&&pl.y<WALL-2)nextRoom();
+    // 가까운 대상 찾기
+    let best=null,bd=1e9;
+    LAYOUT[st.stage].o.forEach(([x,y],i)=>{const d=Math.hypot(pl.x-x,pl.y-y)-28;if(d<REACH-28+PR&&d<bd){bd=d;best={t:'obj',i}}});
+    const dd=Math.hypot(pl.x-(DOOR.x+DOOR.w/2),pl.y-WALL);
+    if(dd<REACH+10&&dd-20<bd)best={t:'door'};
+    near=best;updateAct();
+  }
+  function updateAct(){
+    const b=$('#act'),R=ROOMS[st.stage];
+    if(!near){b.disabled=true;b.textContent=doorOpen?'열린 문으로 나가자 ↑':'가까이 가 보자';return}
+    b.disabled=false;
+    if(near.t==='obj'){const o=R.objs[near.i];b.textContent=(st.solved[st.stage+'-'+near.i]?'다시 보기 · ':'조사하기 · ')+SHAPES[o.mk]+' '+o.nm}
+    else{const all=R.objs.every((_,i)=>st.solved[st.stage+'-'+i]);b.textContent=doorOpen?'문이 열렸다! 위로 나가자':(all?'자물쇠 열기':'자물쇠 살펴보기')}
+  }
+  function act(){
+    if(!near||frozen||leaving)return;
+    if(near.t==='obj')openQ(near.i);
+    else if(!doorOpen)openDoor();
+  }
+  $('#act').onclick=act;
+  window.addEventListener('keydown',e=>{if($('#sGame').classList.contains('hide'))return;
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
+    if(e.key===' '||e.key==='Enter'){if(!frozen)act();return}
+    keysDown[e.key.length===1?e.key.toLowerCase():e.key]=true});
+  window.addEventListener('keyup',e=>{keysDown[e.key.length===1?e.key.toLowerCase():e.key]=false});
+  // 조이스틱
+  (()=>{const joy=$('#joy'),knob=$('#knob');let id=null;const MAX=44;
+    const move=e=>{const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const m=Math.hypot(dx,dy);if(m>MAX){dx=dx/m*MAX;dy=dy/m*MAX}
+      knob.style.transform=`translate(${dx}px,${dy}px)`;const k=Math.hypot(dx,dy)/MAX;
+      if(k<.18){input.x=input.y=0}else{input.x=dx/MAX;input.y=dy/MAX}};
+    const end=e=>{if(e.pointerId!==id)return;id=null;knob.style.transform='';input.x=input.y=0};
+    joy.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;joy.setPointerCapture(id);move(e)});
+    joy.addEventListener('pointermove',e=>{if(e.pointerId===id)move(e)});
+    joy.addEventListener('pointerup',end);joy.addEventListener('pointercancel',end);
+    window.addEventListener('blur',()=>{id=null;knob.style.transform='';input.x=input.y=0});
+  })();
+  function rr(x,y,w,h,r){cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h)}
+  function draw(t){
+    const R=ROOMS[st.stage],L=LAYOUT[st.stage];
+    cx.setTransform(DPR,0,0,DPR,0,0);
+    // 바닥
+    for(let y=0;y<H;y+=28)for(let x=0;x<W;x+=28){cx.fillStyle=((x+y)/28)%2?'#FFFFFF':'#F7F7F7';cx.fillRect(x,y,28,28)}
+    // 벽
+    cx.fillStyle='#E6E6E6';cx.fillRect(0,0,W,WALL);cx.fillRect(0,H-WALL,W,WALL);cx.fillRect(0,0,WALL,H);cx.fillRect(W-WALL,0,WALL,H);
+    cx.strokeStyle=K;cx.lineWidth=2;cx.strokeRect(WALL,WALL,W-2*WALL,H-2*WALL);
+    // 문
+    if(doorOpen){cx.fillStyle='#fff';cx.fillRect(DOOR.x,0,DOOR.w,WALL+1);cx.fillStyle=P;cx.beginPath();cx.moveTo(DOOR.x,WALL);cx.lineTo(DOOR.x-16,WALL+26);cx.lineTo(DOOR.x-16,WALL+4);cx.closePath();cx.fill();cx.stroke()}
+    else{cx.fillStyle=P;cx.fillRect(DOOR.x,0,DOOR.w,WALL+6);cx.strokeRect(DOOR.x,0,DOOR.w,WALL+6)}
+    cx.fillStyle='#fff';rr(DOOR.x+4,WALL+10,DOOR.w-8,20,6);cx.fill();cx.lineWidth=1.5;cx.stroke();
+    cx.fillStyle=K;cx.font='bold 13px "Noto Sans KR",sans-serif';cx.textAlign='center';cx.textBaseline='middle';
+    cx.fillText(doorOpen?'열림':R.door.map(s=>SHAPES[s]).join(' '),DOOR.x+DOOR.w/2,WALL+20.5);
+    // 가구
+    L.ob.forEach(([x,y,w,h])=>{cx.fillStyle='#fff';rr(x,y,w,h,6);cx.fill();cx.lineWidth=2;cx.strokeStyle=K;cx.stroke();cx.fillStyle='#E6E6E6';rr(x+5,y+5,w-10,h-10,4);cx.fill()});
+    // 물건
+    L.o.forEach(([x,y],i)=>{const o=R.objs[i],k=st.stage+'-'+i,ok=st.solved[k],isNear=near&&near.t==='obj'&&near.i===i;
+      if(isNear){cx.fillStyle='rgba(239,111,94,.18)';cx.beginPath();cx.arc(x,y,40+Math.sin(t/200)*3,0,7);cx.fill()}
+      cx.fillStyle=ok?PL:'#fff';rr(x-28,y-28,56,56,12);cx.fill();cx.lineWidth=isNear?3:2;cx.strokeStyle=isNear?P:K;cx.stroke();
+      if(IMG[o.icon].complete)cx.drawImage(IMG[o.icon],x-20,y-22,40,40);
+      cx.fillStyle=K;cx.font='bold 12px "Noto Sans KR",sans-serif';
+      const lab=SHAPES[o.mk]+' '+(ok?st.digits[k]:'?');
+      cx.fillStyle='#fff';rr(x-20,y+30,40,18,9);cx.fill();cx.strokeStyle=ok?P:'#E6E6E6';cx.lineWidth=1.5;cx.stroke();
+      cx.fillStyle=K;cx.fillText(lab,x,y+39.5);
+      if(!ok&&!isNear){cx.fillStyle=P;cx.beginPath();cx.arc(x+24,y-24,6+Math.sin(t/250+i)*1.2,0,7);cx.fill();cx.fillStyle=K;cx.font='bold 10px sans-serif';cx.fillText('!',x+24,y-23.5)}
+    });
+    // 문 근처 강조
+    if(near&&near.t==='door'){cx.strokeStyle=P;cx.lineWidth=3;cx.strokeRect(DOOR.x-3,-2,DOOR.w+6,WALL+36)}
+    // 캐릭터
+    const bob=(input.x||input.y)?Math.sin(t/90)*1.5:0;
+    cx.fillStyle='rgba(0,0,0,.08)';cx.beginPath();cx.ellipse(pl.x,pl.y+PR-1,PR,5,0,0,7);cx.fill();
+    cx.fillStyle=P;cx.strokeStyle=K;cx.lineWidth=2.5;cx.beginPath();cx.arc(pl.x,pl.y-3+bob,PR,0,7);cx.fill();cx.stroke();
+    const ex=Math.cos(pl.dir)*4,ey=Math.sin(pl.dir)*4;cx.fillStyle=K;
+    [[-4.5,0],[4.5,0]].forEach(([a])=>{cx.beginPath();cx.arc(pl.x+a+ex,pl.y-5+bob+ey,2.3,0,7);cx.fill()});
+    cx.font='bold 12px "Noto Sans KR",sans-serif';const nw=Math.max(34,cx.measureText(st.name).width+14);
+    cx.fillStyle='#fff';rr(pl.x-nw/2,pl.y-PR-27+bob,nw,18,9);cx.fill();cx.strokeStyle=K;cx.lineWidth=1.5;cx.stroke();
+    cx.fillStyle=K;cx.fillText(st.name,pl.x,pl.y-PR-17.5+bob);
+  }
+  let last=0,raf=null;
+  function loop(t){const dt=Math.min(.05,(t-(last||t))/1000);last=t;step(dt);draw(t);raf=requestAnimationFrame(loop)}
+  function toast(html,ms){const el=$('#toast');el.innerHTML=html+'<div class="muted" style="text-align:right;font-size:12px">눌러서 닫기</div>';el.style.opacity=1;el.classList.remove('off');clearTimeout(toast.t);toast.t=setTimeout(hideToast,ms||5000)}
+  function hideToast(){const el=$('#toast');el.style.opacity=0;el.classList.add('off')}
+  $('#toast').addEventListener('pointerdown',hideToast);
+
+  if(params.get('debug')==='1')window.__esc={tp:(x,y)=>{pl.x=x;pl.y=y},lay:()=>LAYOUT[st.stage],pl:()=>pl};
+  let tick=null;
+  function startGame(){
+    $('#gName').textContent=st.name;
+    clearInterval(tick);tick=setInterval(()=>{$('#timer').textContent=fmt(elapsed()+st.hints*30)},500);
+    enterRoom();report();
+    cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+  }
+  function enterRoom(){
+    const R=ROOMS[st.stage],ri=st.stage;
+    pl={x:170,y:380,dir:-Math.PI/2};doorOpen=false;leaving=false;
+    $('#steps').innerHTML=ROOMS.map((_,i)=>`<span class="${i<ri?'on':(i===ri?'now':'')}"></span>`).join('');
+    $('#rTitle').textContent=R.t;
+    drawKeys();
+    toast(`<b>${esc(R.t)}</b><br>${esc(R.story)}<br><span class="muted">빨간 ! 표시가 있는 물건 3개를 조사해 숫자를 모으자.</span>`,6500);
+  }
+  function drawKeys(){
+    const R=ROOMS[st.stage],ri=st.stage;
+    $('#keys').innerHTML=R.door.map(s=>{const oi=R.objs.findIndex(o=>o.mk===s),k=ri+'-'+oi;return `<span class="${st.solved[k]?'got':''}">${SHAPES[s]} ${st.solved[k]?st.digits[k]:'?'}</span>`}).join('');
+  }
+  function drawRoom(){drawKeys()}
+  function nextRoom(){
+    leaving=true;const f=$('#fade');
+    f.textContent=st.stage===5?'바깥이다!':(st.stage+2)+'번 방';f.style.opacity=1;
+    setTimeout(()=>{
+      if(st.stage===5){st.stage=6;st.end=Date.now();save();clearInterval(tick);cancelAnimationFrame(raf);$('#sGame').classList.add('hide');showEnd()}
+      else{st.stage++;save();report();enterRoom();setTimeout(()=>f.style.opacity=0,250)}
+    },700);
+  }
+  /* 자물쇠 */
+  let code=[];
+  function openDoor(){code=[];frozen=true;$('#doorMsg').innerHTML='';drawDoor();$('#dModal').classList.remove('hide');if(Date.now()<st.lockUntil)lockFor($('#doorMsg'),drawDoor)}
+  function closeDoor(){$('#dModal').classList.add('hide');frozen=false}
+  $('#dClose').onclick=closeDoor;
+  $('#dModal').addEventListener('click',e=>{if(e.target.id==='dModal')closeDoor()});
+  function drawDoor(){
+    const R=ROOMS[st.stage],ri=st.stage;
+    const got=R.objs.filter((_,oi)=>st.solved[ri+'-'+oi]).length,all=got===3;
+    $('#lock').innerHTML=R.door.map((s,i)=>`<div class="slot ${all&&i===code.length?'cur':''}"><small>${SHAPES[s]}</small>${code[i]??''}</div>`).join('');
+    $('#doorTip').textContent=all?`문에 그려진 순서: ${R.door.map(s=>SHAPES[s]+' '+SHAPE_NM[s]).join(' → ')}. 이 순서대로 물건에서 찾은 숫자를 넣자.`:`자물쇠에 ${R.door.map(s=>SHAPES[s]).join(' ')} 모양이 새겨져 있다. 같은 모양이 붙은 물건 3개의 숫자를 먼저 모으자. (찾은 숫자 ${got}/3)`;
+    const pad=$('#doorPad');
+    if(all){pad.classList.remove('hide');pad.innerHTML=[1,2,3,4,5,6,7,8,9,'지움',0,'열기'].map(k=>`<button data-k="${k}" class="${k==='열기'?'main':''}">${k}</button>`).join('');
+      pad.querySelectorAll('button').forEach(b=>b.onclick=()=>doorKey(b.dataset.k))}else pad.classList.add('hide');
+  }
+  function doorKey(k){
+    if(Date.now()<st.lockUntil)return;
+    if(k==='지움')code.pop();else if(k==='열기'){checkDoor();return}else if(code.length<3)code.push(k);
+    drawDoor();
+  }
+  function checkDoor(){
+    const R=ROOMS[st.stage],ri=st.stage;
+    if(code.length<3){$('#doorMsg').textContent='숫자 3개를 모두 넣으세요';return}
+    const want=R.door.map(s=>{const oi=R.objs.findIndex(o=>o.mk===s);return String(st.digits[ri+'-'+oi])});
+    if(code.join('')===want.join('')){
+      $('#doorMsg').textContent='철컥! 문이 열렸다';code=[];
+      setTimeout(()=>{closeDoor();doorOpen=true;toast('<b>문이 열렸다!</b> 위쪽 문으로 걸어 나가자.',3000)},700);
+    }else{st.wrong++;code=[];save();report();lockFor($('#doorMsg'),drawDoor,true);drawDoor()}
+  }
+  function lockFor(el,after,fresh){
+    if(fresh){st.lockUntil=Date.now()+10000;save()}
+    const run=()=>{const left=Math.ceil((st.lockUntil-Date.now())/1000);
+      if(left>0){el.innerHTML=`<div class="alarm">경보! 틀렸다. ${left}초 동안 잠김</div>`;setTimeout(run,250)}else{el.innerHTML='';after&&after()}};
+    run();
+  }
+
+  /* 문제 시트 */
+  let cur=null,ans='';
+  function openQ(oi){
+    const ri=st.stage,o=ROOMS[ri].objs[oi],k=ri+'-'+oi,c=pickOf(ROOM,ri,oi),Q=BANK[ri][oi][c];cur={ri,oi,k,c,Q};ans='';
+    $('#qHead').textContent=`${SHAPES[o.mk]} ${o.nm}`;
+    $('#qText').innerHTML=Q.q;$('#qFig').innerHTML=Q.fig?FIGS[Q.fig]:'';$('#qUnit').textContent=Q.unit;
+    const hb=$('#qHint');if(st.hinted[k]){hb.innerHTML='힌트 · '+Q.hint;hb.classList.remove('hide')}else hb.classList.add('hide');
+    $('#hintBtn').disabled=!!st.hinted[k]||!!st.solved[k];
+    $('#qMsg').innerHTML=st.solved[k]?`풀었다! 숫자 열쇠는 <span class="digit">${st.digits[k]}</span>`:'';
+    const solved=!!st.solved[k];
+    $('#okBtn').disabled=solved;
+    const keys=['7','8','9','←','4','5','6','−','1','2','3','0'];
+    $('#qPad').innerHTML=keys.map(x=>`<button data-k="${x}" ${solved?'disabled':''}>${x}</button>`).join('');
+    $('#qPad').querySelectorAll('button').forEach(b=>b.onclick=()=>key(b.dataset.k));
+    showAns();frozen=true;$('#qModal').classList.remove('hide');
+    if(Date.now()<st.lockUntil)lockFor($('#qMsg'));
+  }
+  function showAns(){$('#qAns').textContent=ans||' '}
+  function key(x){
+    if(Date.now()<st.lockUntil)return;
+    if(x==='←')ans=ans.slice(0,-1);
+    else if(x==='−'){ans=ans.startsWith('-')?ans.slice(1):'-'+ans}
+    else if(ans.replace('-','').length<5)ans=(ans==='0'?'':ans==='-0'?'-':ans)+x;
+    showAns();
+  }
+  $('#qClose').onclick=()=>{$('#qModal').classList.add('hide');cur=null;frozen=false};
+  $('#qModal').addEventListener('click',e=>{if(e.target.id==='qModal')$('#qClose').click()});
+  $('#hintBtn').onclick=()=>{
+    if(!cur||st.hinted[cur.k])return;
+    if(!confirm('힌트를 보면 기록에 30초가 더해집니다. 볼까요?'))return;
+    st.hinted[cur.k]=1;st.hints++;save();report();
+    $('#qHint').innerHTML='힌트 · '+cur.Q.hint;$('#qHint').classList.remove('hide');$('#hintBtn').disabled=true;
+  };
+  $('#okBtn').onclick=async()=>{
+    if(!cur||Date.now()<st.lockUntil)return;
+    const a=ans.replace(/^(-?)0+(?=\d)/,'$1');
+    if(!a||a==='-'){$('#qMsg').textContent='답을 입력하세요';return}
+    const h=await sha('kc26|'+cur.ri+'|'+cur.oi+'|'+cur.c+'|'+a);
+    const K=KEYS[cur.ri][cur.oi][cur.c];
+    if(h===K.h){
+      const d=((K.d+csum(a))%10+10)%10;
+      st.solved[cur.k]=1;st.digits[cur.k]=d;save();report();
+      $('#qMsg').innerHTML=`정답! 물건에서 숫자 열쇠 <span class="digit">${d}</span>를 찾았다`;
+      $('#okBtn').disabled=true;$('#hintBtn').disabled=true;$('#qPad').querySelectorAll('button').forEach(b=>b.disabled=true);
+      drawRoom();
+      const kk=cur.k;setTimeout(()=>{if(cur&&cur.k===kk)$('#qClose').click()},1400);
+    }else{
+      st.wrong++;ans='';showAns();save();report();lockFor($('#qMsg'),null,true);
+    }
+  };
+
+  async function showEnd(){
+    $('#sEnd').classList.remove('hide');
+    const sec=elapsed();
+    $('#endList').innerHTML=`<div><span>걸린 시간</span><b>${fmt(sec)}</b></div><div><span>힌트</span><b>${st.hints}번 (+${fmt(st.hints*30)})</b></div><div><span>최종 기록</span><b>${fmt(sec+st.hints*30)}</b></div><div><span>틀린 횟수</span><b>${st.wrong}번</b></div>`;
+    const send=async()=>{$('#sendMsg').textContent='보내는 중…';$('#resend').classList.add('hide');
+      if(await report()){$('#sendMsg').textContent='선생님 화면으로 보냈어요!'}else{$('#sendMsg').textContent='보내지 못했어요.';$('#resend').classList.remove('hide')}};
+    $('#resend').onclick=send;send();
+  }
+}
+</script>
+<script type="module" src="api.js"></script>
+</body>
+</html>
