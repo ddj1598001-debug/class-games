@@ -11,18 +11,43 @@
     background: #FFFFFF; color: #222222;
     min-height: 100vh; padding: 48px 20px;
   }
-  .wrap { max-width: 720px; margin: 0 auto; }
+  .wrap { max-width: 760px; margin: 0 auto; }
   h1 { font-size: 32px; margin-bottom: 8px; }
-  .sub { color: #666; margin-bottom: 32px; }
+  .sub { color: #666; margin-bottom: 28px; }
   .tag {
     display: inline-block; background: #FDE5E1; color: #222222;
     padding: 4px 12px; border-radius: 999px; font-size: 14px; margin-bottom: 16px;
   }
-  .list { display: grid; gap: 12px; }
+
+  /* 학년 탭 */
+  .grades { display: flex; gap: 8px; margin-bottom: 16px; }
+  .grade-btn {
+    flex: 1; padding: 14px 0; font-size: 18px; font-weight: 700;
+    background: #F7F7F7; color: #222222; border: 1px solid #E6E6E6;
+    border-radius: 12px; cursor: pointer; font-family: inherit;
+  }
+  .grade-btn.on { background: #EF6F5E; border-color: #EF6F5E; }
+
+  /* 단원 칩 */
+  .units { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 28px; }
+  .unit-btn {
+    padding: 7px 14px; font-size: 14px; background: #FFFFFF; color: #222222;
+    border: 1px solid #E6E6E6; border-radius: 999px; cursor: pointer; font-family: inherit;
+  }
+  .unit-btn.on { background: #FDE5E1; border-color: #EF6F5E; font-weight: 700; }
+  .unit-btn .cnt { color: #888; font-size: 12px; margin-left: 2px; }
+
+  /* 단원별 묶음 */
+  .section { margin-bottom: 28px; }
+  .section h2 {
+    font-size: 16px; font-weight: 700; margin-bottom: 10px;
+    padding-left: 10px; border-left: 4px solid #EF6F5E;
+  }
+  .list { display: grid; gap: 10px; }
   .card {
-    display: flex; justify-content: space-between; align-items: center;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
     background: #F7F7F7; border: 1px solid #E6E6E6; border-radius: 14px;
-    padding: 18px 20px; text-decoration: none; color: #222222;
+    padding: 16px 20px; text-decoration: none; color: #222222;
   }
   .card:hover { border-color: #EF6F5E; }
   .card .name { font-size: 18px; font-weight: 700; }
@@ -33,7 +58,7 @@
   }
   .empty {
     background: #F7F7F7; border: 1px dashed #E6E6E6; border-radius: 14px;
-    padding: 40px 20px; text-align: center; color: #666;
+    padding: 40px 20px; text-align: center; color: #666; line-height: 1.6;
   }
 </style>
 </head>
@@ -41,26 +66,119 @@
 <div class="wrap">
   <span class="tag">중학교 수학</span>
   <h1>수업 게임 모음</h1>
-  <p class="sub">게임을 골라 시작하세요.</p>
-  <div class="list" id="list"></div>
-</div>
-<script>
-  // 새 게임을 만들면 여기에 한 줄씩 추가합니다.
-  // 예: { name: "정수 방탈출", desc: "중1 · 정수와 유리수", path: "integer-escape/" }
-  const games = [];
+  <p class="sub">학년과 단원을 골라 게임을 시작하세요.</p>
 
-  const list = document.getElementById("list");
-  if (games.length === 0) {
-    list.innerHTML = '<div class="empty">아직 등록된 게임이 없어요.<br>곧 첫 게임이 올라옵니다!</div>';
-  } else {
-    games.forEach(function (g) {
-      const a = document.createElement("a");
-      a.className = "card";
-      a.href = g.path;
-      a.innerHTML = '<div><div class="name">' + g.name + '</div><div class="desc">' + g.desc + '</div></div><span class="go">시작</span>';
-      list.appendChild(a);
+  <div class="grades" id="grades"></div>
+  <div class="units" id="units"></div>
+  <div id="content"></div>
+</div>
+
+<script>
+  // ─────────────────────────────────────────────
+  // 게임 목록: 새 게임을 만들면 여기에 한 줄씩 추가합니다.
+  //   grade : 1, 2, 3 (학년)
+  //   unit  : 1 ~ 6 (단원 번호) 또는 "all" (단원 총정리·학년 전체)
+  //   name  : 게임 이름
+  //   desc  : 짧은 설명
+  //   path  : 게임 폴더 주소 (예: "g1-u2-integer-quiz/")
+  // 예: { grade: 1, unit: 2, name: "정수 방탈출", desc: "정수와 유리수의 계산", path: "g1-u2-escape/" },
+  // ─────────────────────────────────────────────
+  var games = [
+  ];
+
+  // 단원 이름 (비워 두면 "1단원"처럼 번호만 표시)
+  // 예: unitNames[1][2] = "정수와 유리수";
+  var unitNames = {
+    1: {},
+    2: {},
+    3: {}
+  };
+
+  var UNITS = [1, 2, 3, 4, 5, 6, "all"];
+  var state = { grade: 1, unit: "every" };   // "every" = 단원 전체 보기
+
+  function unitLabel(grade, unit) {
+    if (unit === "all") return "총정리";
+    var n = unitNames[grade] && unitNames[grade][unit];
+    return n ? unit + "단원 · " + n : unit + "단원";
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   }
+
+  function render() {
+    // 학년 탭
+    var gHtml = "";
+    [1, 2, 3].forEach(function (g) {
+      gHtml += '<button class="grade-btn' + (state.grade === g ? " on" : "") +
+               '" data-grade="' + g + '">중' + g + '</button>';
+    });
+    document.getElementById("grades").innerHTML = gHtml;
+
+    // 단원 칩 (게임 수 표시)
+    var inGrade = games.filter(function (x) { return x.grade === state.grade; });
+    var uHtml = '<button class="unit-btn' + (state.unit === "every" ? " on" : "") +
+                '" data-unit="every">전체 보기<span class="cnt">' + inGrade.length + '</span></button>';
+    UNITS.forEach(function (u) {
+      var c = inGrade.filter(function (x) { return x.unit === u; }).length;
+      uHtml += '<button class="unit-btn' + (state.unit === u ? " on" : "") +
+               '" data-unit="' + u + '">' + (u === "all" ? "총정리" : u + "단원") +
+               '<span class="cnt">' + c + '</span></button>';
+    });
+    document.getElementById("units").innerHTML = uHtml;
+
+    // 게임 카드 (단원별 묶음)
+    var show = state.unit === "every" ? UNITS : [state.unit];
+    var html = "";
+    show.forEach(function (u) {
+      var list = inGrade.filter(function (x) { return x.unit === u; });
+      if (list.length === 0) return;
+      html += '<div class="section"><h2>' + esc(unitLabel(state.grade, u)) + '</h2><div class="list">';
+      list.forEach(function (g) {
+        html += '<a class="card" href="' + esc(g.path) + '"><div><div class="name">' + esc(g.name) +
+                '</div><div class="desc">' + esc(g.desc || "") + '</div></div><span class="go">시작</span></a>';
+      });
+      html += '</div></div>';
+    });
+    if (!html) {
+      var where = "중" + state.grade + (state.unit === "every" ? "" : " " + (state.unit === "all" ? "총정리" : state.unit + "단원"));
+      html = '<div class="empty">' + where + '에 등록된 게임이 아직 없어요.<br>곧 새 게임이 올라옵니다!</div>';
+    }
+    document.getElementById("content").innerHTML = html;
+
+    // 주소에 선택 상태 저장 (예: #중1-3단원) → 링크로 바로 공유 가능
+    var hash = "중" + state.grade + (state.unit === "every" ? "" : "-" + (state.unit === "all" ? "총정리" : state.unit + "단원"));
+    history.replaceState(null, "", "#" + hash);
+  }
+
+  function readHash() {
+    var h = decodeURIComponent(location.hash.replace("#", ""));
+    var m = h.match(/^중([123])(?:-(?:(\d)단원|(총정리)))?$/);
+    if (!m) return;
+    state.grade = Number(m[1]);
+    state.unit = m[2] ? Number(m[2]) : (m[3] ? "all" : "every");
+  }
+
+  document.getElementById("grades").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-grade]");
+    if (!b) return;
+    state.grade = Number(b.dataset.grade);
+    state.unit = "every";
+    render();
+  });
+  document.getElementById("units").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-unit]");
+    if (!b) return;
+    var u = b.dataset.unit;
+    state.unit = (u === "every" || u === "all") ? u : Number(u);
+    render();
+  });
+
+  readHash();
+  render();
 </script>
 </body>
 </html>
