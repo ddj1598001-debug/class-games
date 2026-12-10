@@ -167,6 +167,7 @@
   //   name  : 게임 이름
   //   desc  : 소개 · 수업 활용 방법
   //   path  : 게임 폴더 주소
+  //   type  : "board" 이면 '보드게임' 메뉴에도 나옴 (학년 없는 보드게임은 grade·unit 생략 가능)
   // ─────────────────────────────────────────────
   const games = [
     { id: "g1-u3-jjajang", grade: 1, unit: 3, name: "짜장면을 찾아라!",
@@ -187,26 +188,27 @@
   const unitNames = { 1: {}, 2: {}, 3: {} };
 
   const UNITS = [1, 2, 3, 4, 5, 6, "all"];
-  const GRADES = [["every", "전체"], [1, "중학교 1학년"], [2, "중학교 2학년"], [3, "중학교 3학년"]];
+  const GRADES = [["every", "전체"], [1, "중학교 1학년"], [2, "중학교 2학년"], [3, "중학교 3학년"], ["board", "🎲 보드게임"]];
+  const isBoard = x => x.type === "board";
   const state = { grade: "every", unit: "every" };
   const views = {};
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const urlOf = g => new URL(g.path, location.href).href;
   const unitLabel = (grade, u) => u === "all" ? "총정리" : (unitNames[grade]?.[u] ? `${u}단원 · ${unitNames[grade][u]}` : `${u}단원`);
-  const unitShort = u => u === "all" ? "총정리" : `${u}단원`;
+  const unitShort = u => u === "all" ? "총정리" : (u == null ? "" : `${u}단원`);
 
   function render() {
     // 왼쪽 메뉴
     $("nav").innerHTML = GRADES.map(([g, label]) => {
-      const n = g === "every" ? games.length : games.filter(x => x.grade === g).length;
+      const n = g === "every" ? games.length : g === "board" ? games.filter(isBoard).length : games.filter(x => x.grade === g).length;
       return `<button class="${state.grade === g ? "on" : ""}" data-grade="${g}">${label}<span class="n">${n}</span></button>`;
     }).join("");
 
     // 제목 · 단원 칩
     $("title").textContent = GRADES.find(([g]) => g === state.grade)[1];
     const inGrade = state.grade === "every" ? games : games.filter(x => x.grade === state.grade);
-    if (state.grade === "every") {
+    if (state.grade === "every" || state.grade === "board") {
       $("units").innerHTML = "";
     } else {
       $("units").innerHTML = `<button class="${state.unit === "every" ? "on" : ""}" data-unit="every">전체<span class="c">${inGrade.length}</span></button>` +
@@ -215,15 +217,18 @@
 
     // 카드
     let html = "";
+    const boards = games.filter(isBoard);
     const groups = state.grade === "every"
-      ? [1, 2, 3].map(g => [`중학교 ${g}학년`, games.filter(x => x.grade === g)])
+      ? [...[1, 2, 3].map(g => [`중학교 ${g}학년`, games.filter(x => x.grade === g)]), ["🎲 보드게임", boards.filter(x => !x.grade)]]
+      : state.grade === "board"
+      ? [...[1, 2, 3].map(g => [`중학교 ${g}학년`, boards.filter(x => x.grade === g)]), ["학년 공통", boards.filter(x => !x.grade)]]
       : (state.unit === "every" ? UNITS : [state.unit]).map(u => [unitLabel(state.grade, u), inGrade.filter(x => x.unit === u)]);
     groups.forEach(([label, list]) => {
       if (!list.length) return;
       html += `<div class="sec">${esc(label)}</div><div class="grid">` + list.map(card).join("") + `</div>`;
     });
     if (!html) {
-      const where = state.grade === "every" ? "" : GRADES.find(([g]) => g === state.grade)[1] + (state.unit === "every" ? "" : " " + unitShort(state.unit));
+      const where = state.grade === "every" ? "" : state.grade === "board" ? "보드게임" : GRADES.find(([g]) => g === state.grade)[1] + (state.unit === "every" ? "" : " " + unitShort(state.unit));
       html = `<div class="empty">${esc(where)}에 등록된 게임이 아직 없어요.<br>곧 새 게임이 올라옵니다!</div>`;
     }
     $("content").innerHTML = html;
@@ -232,7 +237,7 @@
     });
 
     // 주소에 상태 저장 (#중1-3단원 형태, 링크 공유용)
-    const hash = state.grade === "every" ? "" : "중" + state.grade + (state.unit === "every" ? "" : "-" + unitShort(state.unit));
+    const hash = state.grade === "every" ? "" : state.grade === "board" ? "보드게임" : "중" + state.grade + (state.unit === "every" ? "" : "-" + unitShort(state.unit));
     history.replaceState(null, "", hash ? "#" + hash : location.pathname);
   }
 
@@ -240,7 +245,7 @@
     const v = views[g.id];
     return `<article class="card">
       <div class="qr" data-url="${esc(urlOf(g))}" data-qr="${esc(g.id)}" title="QR 크게 보기"></div>
-      <div class="tags"><span class="tag">중${g.grade}</span><span class="tag">${esc(unitShort(g.unit))}</span></div>
+      <div class="tags">${isBoard(g) ? `<span class="tag">🎲 보드게임</span>` : ""}${g.grade ? `<span class="tag">중${g.grade}</span>` : ""}${unitShort(g.unit) ? `<span class="tag">${esc(unitShort(g.unit))}</span>` : ""}</div>
       <h3>${esc(g.name)}</h3>
       <p>${esc(g.desc)}</p>
       <div class="acts">
@@ -253,6 +258,7 @@
 
   function readHash() {
     const h = decodeURIComponent(location.hash.replace("#", ""));
+    if (h === "보드게임") { state.grade = "board"; state.unit = "every"; return; }
     const m = h.match(/^중([123])(?:-(?:(\d)단원|(총정리)))?$/);
     if (!m) return;
     state.grade = Number(m[1]);
@@ -263,7 +269,7 @@
 
   document.addEventListener("click", async e => {
     const g = e.target.closest("[data-grade]");
-    if (g) { const v = g.dataset.grade; state.grade = v === "every" ? v : Number(v); state.unit = "every"; render(); return; }
+    if (g) { const v = g.dataset.grade; state.grade = (v === "every" || v === "board") ? v : Number(v); state.unit = "every"; render(); return; }
     const u = e.target.closest("[data-unit]");
     if (u) { const v = u.dataset.unit; state.unit = (v === "every" || v === "all") ? v : Number(v); render(); return; }
     const c = e.target.closest("[data-copy]");
