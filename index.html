@@ -84,6 +84,8 @@
     border:1px solid var(--line);background:#fff;border-radius:10px;min-height:38px;font-size:13px;font-weight:700;
     display:grid;place-items:center;text-decoration:none;color:var(--ink)
   }
+  .backup{margin-top:8px;font-size:12.5px;color:var(--sub);text-align:right}
+  .backup a{color:var(--p);font-weight:700;white-space:nowrap}
   .acts a.go{background:var(--p);border-color:var(--p)}
   .empty{background:rgba(255,255,255,.7);border:1px dashed var(--line);border-radius:18px;padding:44px 20px;text-align:center;color:var(--sub);line-height:1.7}
 
@@ -168,8 +170,13 @@
   //   desc  : 소개 · 수업 활용 방법
   //   path  : 게임 폴더 주소
   //   type  : "board" 이면 보드게임 (grade·unit 없이 id, type, name, desc, path만 씀)
+  //   url   : 다른 사이트 게임이면 그 주소 (열기·QR·링크 복사가 이 주소로 감)
+  //   backup: 예비본 폴더 (원래 사이트가 안 열릴 때 쓰는 '예비 링크' 버튼)
   // ─────────────────────────────────────────────
   const games = [
+    { id: "board-guryongtu", type: "board", name: "구룡투",
+      desc: "1부터 9까지 아홉 개의 타일로 겨루는 숫자 심리전 1:1 대결이에요. 친구와 짝을 지어 대결하거나 컴퓨터와 연습할 수 있고, 선생님 화면에 대결 현황과 순위가 실시간으로 떠요.",
+      url: "https://guryongtu.web.app/", backup: "board-guryongtu/" },
     { id: "g1-u3-jjajang", grade: 1, unit: 3, name: "짜장면을 찾아라!",
       desc: "좌표평면에 숨긴 짜장면을 친구와 번갈아 좌표를 불러 찾는 1:1 대결이에요. 짜장면 상하좌우에는 짬뽕이 있어 힌트가 됩니다. 컴퓨터와 연습할 수도 있어요.",
       path: "g1-u3-jjajang/" },
@@ -194,7 +201,7 @@
   const views = {};
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const urlOf = g => new URL(g.path, location.href).href;
+  const urlOf = g => g.url || new URL(g.path, location.href).href;
   const unitLabel = (grade, u) => u === "all" ? "총정리" : (unitNames[grade]?.[u] ? `${u}단원 · ${unitNames[grade][u]}` : `${u}단원`);
   const unitShort = u => u === "all" ? "총정리" : (u == null ? "" : `${u}단원`);
 
@@ -251,8 +258,9 @@
       <div class="acts">
         <span class="views" title="열어 본 횟수">👤 ${v == null ? "-" : v.toLocaleString()}</span>
         <button data-copy="${esc(g.id)}">🔗 링크 복사</button>
-        <a class="go" href="${esc(g.path)}" data-open="${esc(g.id)}">열기</a>
+        <a class="go" href="${esc(urlOf(g))}" data-open="${esc(g.id)}">열기</a>
       </div>
+      ${g.backup ? `<div class="backup">원래 사이트가 안 열리면 → <a href="${esc(g.backup)}">예비 링크</a></div>` : ""}
     </article>`;
   }
 

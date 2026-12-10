@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>구룡투 · 숫자 심리전 1:1 대결</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;background:#f3f5fb;color:#1d2540;line-height:1.5}
+header{background:linear-gradient(120deg,#1b2a6b,#3b2a7a);color:#fff;padding:18px 20px}
+header h1{margin:0;font-size:1.5rem}
+header p{margin:4px 0 0;opacity:.85;font-size:.95rem}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 2px 10px rgba(30,40,90,.08)}
+.card h2{margin:0 0 10px;font-size:1.15rem}
+.note{color:#5a6485;font-size:.92rem}
+button{font:inherit;border:0;border-radius:12px;padding:12px 18px;background:#2f49c9;color:#fff;font-weight:700;cursor:pointer}
+button.sub{background:#e6e9f6;color:#27306b}
+button.red{background:#d64545}
+button:disabled{opacity:.4;cursor:default}
+input{font:inherit;padding:12px;border:2px solid #cfd5ee;border-radius:12px;width:100%;max-width:320px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:1fr 320px;gap:16px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.code{font-size:3.2rem;font-weight:800;letter-spacing:.15em;color:#2f49c9}
+#qr{width:100%;max-width:280px;height:auto;image-rendering:pixelated;border:1px solid #dde2f3;border-radius:8px}
+.url{word-break:break-all;font-size:.85rem;color:#5a6485}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 6px;text-align:center;border-bottom:1px solid #e6e9f6}
+th{background:#f0f2fb;font-size:.9rem}
+td.l{text-align:left}
+.chip{display:inline-block;background:#eef1fc;border-radius:999px;padding:4px 12px;margin:3px;font-size:.9rem}
+.err{color:#d64545;font-weight:700;min-height:1.4em}
+ol.rule{margin:0;padding-left:20px}
+ol.rule li{margin-bottom:4px}
+/* 대결 화면 */
+.score{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.score .n{font-size:2rem}
+.msg{text-align:center;font-weight:800;font-size:1.1rem;padding:10px;border-radius:12px;background:#eef1fc;margin:10px 0}
+.msg.my{background:#fff3c4}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tile{width:52px;height:68px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:800;border:3px solid #1d2540;padding:0}
+.tile.w{background:#fff;color:#1d2540}
+.tile.b{background:#1d2540;color:#fff}
+.tile.sel{outline:4px solid #f5a623;transform:translateY(-8px)}
+.tile.sm{width:34px;height:44px;font-size:1rem;border-width:2px}
+.tile.empty{border-style:dashed;background:transparent;color:#9aa3c4}
+.arena{display:flex;justify-content:center;gap:30px;align-items:flex-end;margin:12px 0}
+.arena div{text-align:center;font-size:.85rem;color:#5a6485}
+.W{color:#1d8a4a;font-weight:800}.L{color:#d64545;font-weight:800}.D{color:#7a7f95;font-weight:800}
+.big{font-size:1.8rem;font-weight:800;text-align:center;margin:6px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>🐉 구룡투 · 숫자 심리전 1:1 대결</h1>
+  <p id="sub">1부터 9까지, 아홉 개의 타일로 겨루는 눈치 싸움</p>
+</header>
+
+<!-- 선생님 화면 -->
+<main id="teacher" hidden>
+  <section class="card" id="t-create">
+    <h2>선생님 화면</h2>
+    <p class="note">방을 만든 뒤 오른쪽 QR을 화면에 띄워 주세요. 학생들은 휴대폰으로 QR을 찍고 들어와요.</p>
+    <div class="row">
+      <input id="t-title" maxlength="20" placeholder="반 이름 (예: 1학년 3반)">
+      <button id="t-make">방 만들기</button>
+    </div>
+    <p class="err" id="t-err"></p>
+    <hr style="border:0;border-top:1px solid #e6e9f6;margin:14px 0">
+    <p class="note">학생인데 QR을 못 찍었나요? 방 번호를 적고 들어가세요.</p>
+    <div class="row">
+      <input id="h-code" inputmode="numeric" maxlength="4" placeholder="방 번호 4자리">
+      <button class="sub" id="h-go">학생으로 입장</button>
+    </div>
+  </section>
+  <section class="card grid" id="t-room" hidden>
+    <div>
+      <h2 id="t-name"></h2>
+      <div class="note">방 번호</div>
+      <div class="code" id="t-code"></div>
+      <p>참여 학생 <b id="t-count">0</b>명 · 접속 중 <b id="t-online">0</b>명</p>
+      <h2>지금 진행 중인 대결</h2>
+      <div id="t-playing" class="note">아직 진행 중인 대결이 없어요</div>
+      <h2 style="margin-top:12px">상대를 기다리는 학생</h2>
+      <div id="t-waiting" class="note">없음</div>
+      <div class="row" style="margin-top:14px">
+        <button class="sub" id="t-csv">결과 내려받기(CSV)</button>
+        <button class="sub" id="t-new">새 방 만들기</button>
+      </div>
+    </div>
+    <div style="text-align:center">
+      <canvas id="qr"></canvas>
+      <p class="url" id="t-url"></p>
+      <p class="note">휴대폰 카메라로 QR을 찍으면 바로 들어와요</p>
+    </div>
+  </section>
+  <section class="card" id="t-result" hidden>
+    <h2>대결 결과</h2>
+    <p class="note">친구와의 대결과 컴퓨터 연습이 모두 들어가요. 이긴 라운드는 모든 대결에서 따낸 라운드 수의 합이에요.</p>
+    <table>
+      <thead><tr><th>순위</th><th>번호/이름</th><th>판 수</th><th>승</th><th>무</th><th>패</th><th>이긴 라운드</th><th>컴퓨터 연습</th></tr></thead>
+      <tbody id="t-rank"><tr><td colspan="8" class="note">아직 끝난 대결이 없어요</td></tr></tbody>
+    </table>
+  </section>
+  <section class="card">
+    <h2>게임 방법</h2>
+    <ol class="rule">
+      <li>두 사람이 각자 1~9 타일을 한 벌씩 가져요. 타일 뒷면은 <b>홀수는 흰색, 짝수는 검은색</b>이에요.</li>
+      <li>선공이 타일 하나를 숫자가 안 보이게 먼저 내요. 후공은 그 타일의 <b>색(홀·짝)</b>만 보고 자기 타일을 골라 내요.</li>
+      <li>숫자가 <b>큰 쪽이 그 라운드를 이겨요.</b> 같은 숫자면 무승부예요.</li>
+      <li>단, <b>1과 9가 만나면 1이 이겨요.</b> 1은 다른 숫자에게는 모두 져요.</li>
+      <li>승패만 알려 주고 낸 숫자는 끝날 때까지 비밀이에요. 한 번 낸 타일은 다시 쓸 수 없어요.</li>
+      <li>이긴 사람이 다음 라운드 선공이에요. 무승부면 선공이 그대로예요.</li>
+      <li>최대 9라운드, <b>더 많은 라운드를 이긴 사람이 승리!</b> 뒤집을 수 없게 앞서면 바로 끝나요.</li>
+    </ol>
+  </section>
+</main>
+
+<!-- 학생 화면 -->
+<main id="student" hidden>
+  <section class="card" id="s-join" hidden>
+    <h2 id="s-room">입장하기</h2>
+    <p class="note">번호와 이름을 적어 주세요. (예: 12 김하늘)</p>
+    <div class="row">
+      <input id="s-name" maxlength="12" placeholder="번호 이름">
+      <button id="s-enter">입장</button>
+    </div>
+    <p class="err" id="s-err"></p>
+  </section>
+  <section class="card" id="s-lobby" hidden>
+    <h2><span id="l-name"></span> 님, 어떻게 대결할까요?</h2>
+    <p class="note" id="l-stat"></p>
+    <div class="row">
+      <button id="l-friend">👫 친구와 대결</button>
+      <button class="sub" id="l-cpu">🤖 컴퓨터와 연습</button>
+    </div>
+    <div id="l-wait" hidden>
+      <div class="msg my">상대를 기다리는 중… 친구가 '친구와 대결'을 누르면 시작돼요</div>
+      <button class="sub" id="l-cancel">기다리기 취소</button>
+    </div>
+    <h2 style="margin-top:16px">기다리는 친구</h2>
+    <div id="l-list" class="note">지금 기다리는 친구가 없어요</div>
+    <p class="err" id="l-err"></p>
+  </section>
+  <section id="s-game" hidden>
+    <div class="card">
+      <div class="score">
+        <div>나<br><span class="n" id="g-me">0</span></div>
+        <div style="text-align:center"><span id="g-round"></span><br><span class="note" id="g-names"></span></div>
+        <div style="text-align:right"><span id="g-opp-name">상대</span><br><span class="n" id="g-op">0</span></div>
+      </div>
+      <div class="msg" id="g-msg"></div>
+      <div class="note" style="text-align:center">상대에게 남은 타일: 흰색(홀수) <b id="g-ow">5</b>개 · 검은색(짝수) <b id="g-ob">4</b>개</div>
+      <div class="arena">
+        <div>상대가 낸 타일<div class="tiles" id="g-opp-tile"></div></div>
+        <div>내가 낸 타일<div class="tiles" id="g-my-tile"></div></div>
+      </div>
+      <div id="g-play">
+        <div class="note" style="text-align:center;margin-bottom:6px">내 타일 (눌러서 고른 뒤 '내기')</div>
+        <div class="tiles" id="g-hand"></div>
+        <div style="text-align:center;margin-top:14px"><button id="g-go" disabled>타일 내기</button></div>
+      </div>
+      <div id="g-end" hidden>
+        <div class="big" id="g-outcome"></div>
+        <div class="row" style="justify-content:center"><button id="g-back">대기실로 돌아가기</button></div>
+      </div>
+      <p class="err" id="g-err" style="text-align:center"></p>
+    </div>
+    <div class="card">
+      <h2>라운드 기록</h2>
+      <table>
+        <thead><tr><th>라운드</th><th>선공</th><th>내 타일</th><th>상대 타일</th><th>결과</th></tr></thead>
+        <tbody id="g-log"></tbody>
+      </table>
+      <div style="text-align:center;margin-top:12px"><button class="red" id="g-quit">기권하고 나가기</button></div>
+    </div>
+  </section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="qr.js"></script>
+<script src="game.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
