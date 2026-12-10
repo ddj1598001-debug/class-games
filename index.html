@@ -167,7 +167,7 @@
   //   name  : 게임 이름
   //   desc  : 소개 · 수업 활용 방법
   //   path  : 게임 폴더 주소
-  //   type  : "board" 이면 '보드게임' 메뉴에도 나옴 (학년 없는 보드게임은 grade·unit 생략 가능)
+  //   type  : "board" 이면 보드게임 (grade·unit 없이 id, type, name, desc, path만 씀)
   // ─────────────────────────────────────────────
   const games = [
     { id: "g1-u3-jjajang", grade: 1, unit: 3, name: "짜장면을 찾아라!",
@@ -201,13 +201,13 @@
   function render() {
     // 왼쪽 메뉴
     $("nav").innerHTML = GRADES.map(([g, label]) => {
-      const n = g === "every" ? games.length : g === "board" ? games.filter(isBoard).length : games.filter(x => x.grade === g).length;
+      const n = g === "every" ? games.length : g === "board" ? games.filter(isBoard).length : games.filter(x => !isBoard(x) && x.grade === g).length;
       return `<button class="${state.grade === g ? "on" : ""}" data-grade="${g}">${label}<span class="n">${n}</span></button>`;
     }).join("");
 
     // 제목 · 단원 칩
     $("title").textContent = GRADES.find(([g]) => g === state.grade)[1];
-    const inGrade = state.grade === "every" ? games : games.filter(x => x.grade === state.grade);
+    const inGrade = state.grade === "every" ? games : games.filter(x => !isBoard(x) && x.grade === state.grade);
     if (state.grade === "every" || state.grade === "board") {
       $("units").innerHTML = "";
     } else {
@@ -219,13 +219,13 @@
     let html = "";
     const boards = games.filter(isBoard);
     const groups = state.grade === "every"
-      ? [...[1, 2, 3].map(g => [`중학교 ${g}학년`, games.filter(x => x.grade === g)]), ["🎲 보드게임", boards.filter(x => !x.grade)]]
+      ? [...[1, 2, 3].map(g => [`중학교 ${g}학년`, inGrade.filter(x => !isBoard(x) && x.grade === g)]), ["🎲 보드게임", boards]]
       : state.grade === "board"
-      ? [...[1, 2, 3].map(g => [`중학교 ${g}학년`, boards.filter(x => x.grade === g)]), ["학년 공통", boards.filter(x => !x.grade)]]
+      ? [["", boards]]
       : (state.unit === "every" ? UNITS : [state.unit]).map(u => [unitLabel(state.grade, u), inGrade.filter(x => x.unit === u)]);
     groups.forEach(([label, list]) => {
       if (!list.length) return;
-      html += `<div class="sec">${esc(label)}</div><div class="grid">` + list.map(card).join("") + `</div>`;
+      html += (label ? `<div class="sec">${esc(label)}</div>` : "") + `<div class="grid">` + list.map(card).join("") + `</div>`;
     });
     if (!html) {
       const where = state.grade === "every" ? "" : state.grade === "board" ? "보드게임" : GRADES.find(([g]) => g === state.grade)[1] + (state.unit === "every" ? "" : " " + unitShort(state.unit));
@@ -245,7 +245,7 @@
     const v = views[g.id];
     return `<article class="card">
       <div class="qr" data-url="${esc(urlOf(g))}" data-qr="${esc(g.id)}" title="QR 크게 보기"></div>
-      <div class="tags">${isBoard(g) ? `<span class="tag">🎲 보드게임</span>` : ""}${g.grade ? `<span class="tag">중${g.grade}</span>` : ""}${unitShort(g.unit) ? `<span class="tag">${esc(unitShort(g.unit))}</span>` : ""}</div>
+      <div class="tags">${isBoard(g) ? `<span class="tag">🎲 보드게임</span>` : `<span class="tag">중${g.grade}</span><span class="tag">${esc(unitShort(g.unit))}</span>`}</div>
       <h3>${esc(g.name)}</h3>
       <p>${esc(g.desc)}</p>
       <div class="acts">
