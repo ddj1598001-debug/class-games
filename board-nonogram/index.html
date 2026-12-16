@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>네모로직 · 중학교 수학 보드게임</title>
+<link rel="stylesheet" href="../shared/board.css">
+<style>
+.wrap{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.ng{display:grid;user-select:none;touch-action:none;width:min(94vw,600px)}
+.ng div{display:grid;place-items:center;font-weight:700;font-size:clamp(.6rem,1.8vw,.95rem)}
+.cl{color:var(--sub);background:var(--card);line-height:1.15;padding:2px}
+.cl.top{align-content:end;grid-auto-flow:row}
+.cl.left{justify-content:end;grid-auto-flow:column;gap:5px;padding-right:6px}
+.cl.ok{color:#c2493a}
+.cell{aspect-ratio:1;background:#fff;border:1px solid var(--line);cursor:pointer}
+.cell.f{background:#222;border-color:#222}
+.cell.x::after{content:"✕";color:#c2493a;font-size:.9em}
+.cell.b5r{border-right:2px solid #999}.cell.b5b{border-bottom:2px solid #999}
+.win{text-align:center;padding:14px;border-radius:14px;background:var(--pl);font-weight:800;font-size:1.2rem;margin-top:12px}
+</style>
+</head>
+<body>
+<header><h1>🟥 네모로직</h1><a href="../#보드게임">← 게임 모음</a></header>
+<main>
+<div class="box row">
+  <b>크기</b>
+  <button data-sz="5" class="on">5×5</button><button data-sz="10">10×10</button><button data-sz="15">15×15</button>
+  <span style="flex:1"></span>
+  <span class="big" id="time" style="font-size:1.3rem">00:00</span>
+  <button id="newBtn">새 문제</button>
+</div>
+<div class="wrap">
+  <div class="box" style="overflow:auto"><div class="ng" id="ng"></div></div>
+  <div class="box">
+    <div class="row"><b>누르면</b><button data-tool="f" class="on">■ 칠하기</button><button data-tool="x">✕ 표시</button></div>
+    <div class="row" style="margin-top:10px"><button id="checkBtn">틀린 칸 확인</button><button id="clearBtn">모두 지우기</button></div>
+    <div id="msg"></div>
+    <details open><summary>게임 방법</summary>
+      <ol class="note">
+        <li>줄 옆의 숫자는 그 줄에 칠해야 할 칸이 몇 개씩 이어져 있는지 순서대로 알려 줘요. "3 1"이면 3칸 이어서 칠하고, 한 칸 이상 띄운 뒤 1칸을 칠해요.</li>
+        <li>모든 가로줄·세로줄의 숫자에 맞게 칠하면 완성이에요. 맞는 줄은 숫자가 빨갛게 바뀌어요.</li>
+        <li>칠하지 않을 칸에는 ✕를 해 두면 편해요. 손가락으로 밀면 여러 칸을 한 번에 칠할 수 있어요.</li>
+      </ol>
+    </details>
+  </div>
+</div>
+</main>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var n=5,ans,st,tool='f',t0,timer,done,dragVal=null;
+  function clue(arr){var o=[],c=0;arr.forEach(function(v){if(v)c++;else if(c){o.push(c);c=0}});if(c)o.push(c);return o.length?o:[0]}
+  function rowOf(g,r){return g.slice(r*n,r*n+n)}
+  function colOf(g,c){var o=[];for(var r=0;r<n;r++)o.push(g[r*n+c]);return o}
+  function same(a,b){return a.join()===b.join()}
+  var rc,cc;
+  function newGame(){
+    do{ans=[];for(var i=0;i<n*n;i++)ans.push(Math.random()<0.58?1:0)}while(ans.every(function(v){return v}));
+    rc=[];cc=[];for(var r=0;r<n;r++)rc.push(clue(rowOf(ans,r)));for(var c=0;c<n;c++)cc.push(clue(colOf(ans,c)));
+    st=new Array(n*n).fill(0);done=false;$('msg').innerHTML='';t0=Date.now();clearInterval(timer);timer=setInterval(tick,500);tick();build();
+  }
+  function tick(){if(done)return;var s=Math.floor((Date.now()-t0)/1000);$('time').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+  function build(){
+    var mt=Math.max.apply(null,cc.map(function(c){return c.length}));
+    var g=$('ng');g.style.gridTemplateColumns='minmax(60px,auto) repeat('+n+',1fr)';var h='<div></div>';
+    for(var c=0;c<n;c++)h+='<div class="cl top" id="cc'+c+'">'+cc[c].join('<br>')+'</div>';
+    for(var r=0;r<n;r++){h+='<div class="cl left" id="rc'+r+'">'+rc[r].map(function(v){return '<span>'+v+'</span>'}).join('')+'</div>';
+      for(c=0;c<n;c++){var k=r*n+c;h+='<div class="cell'+(c%5===4&&c<n-1?' b5r':'')+(r%5===4&&r<n-1?' b5b':'')+'" data-k="'+k+'"></div>'}}
+    g.innerHTML=h;paint();
+  }
+  function paint(){
+    document.querySelectorAll('.cell').forEach(function(el){var v=st[+el.dataset.k];el.className=el.className.replace(/ (f|x)\b/g,'')+(v===1?' f':v===2?' x':'')});
+    var fill=st.map(function(v){return v===1?1:0}),all=true;
+    for(var r=0;r<n;r++){var ok=same(clue(rowOf(fill,r)),rc[r]);$('rc'+r).classList.toggle('ok',ok);all=all&&ok}
+    for(var c=0;c<n;c++){ok=same(clue(colOf(fill,c)),cc[c]);$('cc'+c).classList.toggle('ok',ok);all=all&&ok}
+    if(all&&!done){done=true;clearInterval(timer);tick();var sec=Math.floor((Date.now()-t0)/1000);
+      $('msg').innerHTML='<div class="win">🎉 완성! '+n+'×'+n+' · '+$('time').textContent+'</div>';
+      window.liveReport&&liveReport({key:(n===15?0:n===10?1:2)*1e6+sec,label:n+'×'+n+' '+$('time').textContent,win:true})}
+  }
+  function setCell(k,v){if(done)return;st[k]=v;paint()}
+  var g=$('ng');
+  g.addEventListener('pointerdown',function(e){var c=e.target.closest('.cell');if(!c||done)return;e.preventDefault();var k=+c.dataset.k,want=tool==='f'?1:2;dragVal=st[k]===want?0:want;setCell(k,dragVal)});
+  g.addEventListener('pointermove',function(e){if(dragVal==null)return;var el=document.elementFromPoint(e.clientX,e.clientY),c=el&&el.closest('.cell');if(c&&st[+c.dataset.k]!==dragVal)setCell(+c.dataset.k,dragVal)});
+  document.addEventListener('pointerup',function(){dragVal=null});
+  document.addEventListener('click',function(e){
+    var t=e.target.closest('[data-tool]');if(t){tool=t.dataset.tool;document.querySelectorAll('[data-tool]').forEach(function(x){x.classList.toggle('on',x===t)});return}
+    var s=e.target.closest('[data-sz]');if(s){n=+s.dataset.sz;document.querySelectorAll('[data-sz]').forEach(function(x){x.classList.toggle('on',x===s)});newGame()}});
+  $('newBtn').onclick=newGame;
+  $('clearBtn').onclick=function(){if(done)return;st=new Array(n*n).fill(0);paint()};
+  $('checkBtn').onclick=function(){var bad=0;st.forEach(function(v,i){if(v===1&&!ans[i])bad++});$('msg').innerHTML='<p class="note">'+(bad?'칠하면 안 되는 칸을 '+bad+'개 칠했어요.':'지금까지 잘못 칠한 칸은 없어요.')+'</p>'};
+  newGame();
+})();
+</script>
+<script type="module">import { setupLive } from "../shared/live.js"; setupLive({ id: "nonogram", title: "네모로직", bestLabel: "최고 기록", hint: "큰 판·빠른 기록일수록 위 순위예요." });</script>
+</body>
+</html>

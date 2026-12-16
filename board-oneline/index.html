@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한붓그리기 · 중학교 수학 보드게임</title>
+<link rel="stylesheet" href="../shared/board.css">
+<style>
+.wrap{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}}
+svg{width:min(92vw,540px);height:auto;display:block;background:#fff;border-radius:14px;touch-action:none;user-select:none}
+.win{text-align:center;padding:14px;border-radius:14px;background:var(--pl);font-weight:800;font-size:1.2rem;margin-top:12px}
+.big2{font-size:1.3rem;font-weight:800}
+</style>
+</head>
+<body>
+<header><h1>✏️ 한붓그리기</h1><a href="../#보드게임">← 게임 모음</a></header>
+<main>
+<div class="box row">
+  <b>단계</b>
+  <button data-lv="8" class="on">쉬움</button><button data-lv="14">보통</button><button data-lv="22">어려움</button>
+  <span style="flex:1"></span>
+  <span class="big2">성공 <span id="clear">0</span>문제</span>
+  <button id="newBtn">새 문제</button>
+</div>
+<div class="wrap">
+  <div class="box"><svg id="sv" viewBox="0 0 540 540"></svg></div>
+  <div class="box">
+    <div class="note" id="info" style="font-weight:700"></div>
+    <div class="row" style="margin-top:10px"><button id="undoBtn">한 칸 되돌리기</button><button id="resetBtn">처음부터</button><button id="hintBtn">힌트: 시작점</button></div>
+    <div id="msg"></div>
+    <details open><summary>게임 방법</summary>
+      <ol class="note">
+        <li>점 하나를 눌러 출발한 뒤, 선으로 이어진 이웃 점을 차례로 눌러요. 손가락으로 쭉 밀어도 돼요.</li>
+        <li>모든 선을 <b>한 번씩만</b> 지나가면 성공! 이미 지난 선은 다시 지날 수 없어요.</li>
+      </ol>
+      <p class="note">💡 비밀: 점마다 연결된 선의 개수를 세어 보세요. 홀수 개인 점이 0개 또는 2개일 때만 한붓그리기를 할 수 있어요. 홀수 점이 2개면 그중 한 점에서 출발해야 해요. (오일러, 쾨니히스베르크 다리 문제)</p>
+    </details>
+  </div>
+</div>
+</main>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)},G=5,SP=110,OF=50;
+  var lv=8,E,used,path,cleared=0,done,drag=false;
+  function pt(i){return[OF+(i%G)*SP,OF+Math.floor(i/G)*SP]}
+  function key(a,b){return a<b?a+'-'+b:b+'-'+a}
+  function cross(a,b,set){ // 대각선 X자 교차 막기
+    var ax=a%G,ay=Math.floor(a/G),bx=b%G,by=Math.floor(b/G);if(ax===bx||ay===by)return false;
+    var o1=ay*G+bx,o2=by*G+ax;return set[key(o1,o2)]}
+  function gen(){
+    for(var tries=0;tries<200;tries++){
+      var set={},list=[],cur=Math.floor(Math.random()*G*G),start=cur;
+      for(var s=0;s<lv*4&&list.length<lv;s++){var x=cur%G,y=Math.floor(cur/G),nb=[];
+        for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;var nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=G||ny>=G)continue;var nk=ny*G+nx;
+          if(!set[key(cur,nk)]&&!cross(cur,nk,set))nb.push(nk)}
+        if(!nb.length)break;var nx2=nb[Math.floor(Math.random()*nb.length)];set[key(cur,nx2)]=1;list.push([cur,nx2]);cur=nx2}
+      if(list.length===lv){E=list;return}}
+  }
+  function deg(v){return E.filter(function(e){return e[0]===v||e[1]===v}).length}
+  function verts(){var s={};E.forEach(function(e){s[e[0]]=1;s[e[1]]=1});return Object.keys(s).map(Number)}
+  function draw(hint){
+    var h='';E.forEach(function(e,i){var a=pt(e[0]),b=pt(e[1]),u=used[key(e[0],e[1])];
+      h+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+(u?'#EF6F5E':'#d9cfcd')+'" stroke-width="'+(u?12:8)+'" stroke-linecap="round"/>'});
+    var cur=path[path.length-1];
+    verts().forEach(function(v){var p=pt(v),odd=deg(v)%2;
+      h+='<circle data-v="'+v+'" cx="'+p[0]+'" cy="'+p[1]+'" r="'+(v===cur?20:15)+'" fill="'+(v===cur?'#EF6F5E':hint&&odd?'#FDE5E1':'#fff')+'" stroke="#222" stroke-width="3" style="cursor:pointer"/>';
+      if(hint&&odd)h+='<text x="'+p[0]+'" y="'+(p[1]+5)+'" font-size="14" text-anchor="middle" font-weight="700" pointer-events="none">출발</text>'});
+    $('sv').innerHTML=h;
+    var ps=verts().map(pt),xs=ps.map(function(q){return q[0]}),ys=ps.map(function(q){return q[1]}),x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys),sz=Math.max(x1-x0,y1-y0,220)+90;
+    $('sv').setAttribute('viewBox',((x0+x1)/2-sz/2)+' '+((y0+y1)/2-sz/2)+' '+sz+' '+sz);
+    var left=E.length-Object.keys(used).length;
+    $('info').textContent=done?'':(path.length?'남은 선 '+left+'개':'출발할 점을 누르세요 (선 '+E.length+'개)');
+  }
+  function go(v){if(done)return;
+    if(!path.length){path=[v];draw();return}
+    var cur=path[path.length-1];if(v===cur)return;var k=key(cur,v);
+    if(used[k]||!E.some(function(e){return key(e[0],e[1])===k}))return;
+    used[k]=1;path.push(v);
+    if(Object.keys(used).length===E.length){done=true;cleared++;$('clear').textContent=cleared;$('msg').innerHTML='<div class="win">🎉 성공! 모든 선을 한 번씩 지났어요</div>';
+      window.liveReport&&liveReport({key:-cleared,label:cleared+'문제 성공',win:true})}
+    draw();
+  }
+  function newGame(){gen();used={};path=[];done=false;$('msg').innerHTML='';draw()}
+  var sv=$('sv');
+  function vAt(e){var el=document.elementFromPoint(e.clientX,e.clientY);if(el&&el.dataset&&el.dataset.v!=null)return +el.dataset.v;
+    var r=sv.getBoundingClientRect(),vb=sv.viewBox.baseVal,x=vb.x+(e.clientX-r.left)*vb.width/r.width,y=vb.y+(e.clientY-r.top)*vb.height/r.height,best=null;
+    verts().forEach(function(v){var p=pt(v);if(Math.hypot(p[0]-x,p[1]-y)<30)best=v});return best}
+  sv.addEventListener('pointerdown',function(e){drag=true;var v=vAt(e);if(v!=null)go(v);sv.setPointerCapture(e.pointerId)});
+  sv.addEventListener('pointermove',function(e){if(!drag)return;var v=vAt(e);if(v!=null&&path.length)go(v)});
+  sv.addEventListener('pointerup',function(){drag=false});
+  $('undoBtn').onclick=function(){if(done||!path.length)return;if(path.length===1){path=[];draw();return}var b=path.pop(),a=path[path.length-1];delete used[key(a,b)];draw()};
+  $('resetBtn').onclick=function(){if(done)return;used={};path=[];draw()};
+  $('hintBtn').onclick=function(){if(done||path.length)return;if(verts().some(function(v){return deg(v)%2}))draw(true);else $('info').textContent='홀수 점이 없어요. 아무 점에서나 출발해도 돼요!'};
+  $('newBtn').onclick=newGame;
+  document.addEventListener('click',function(e){var l=e.target.closest('[data-lv]');if(l){lv=+l.dataset.lv;document.querySelectorAll('[data-lv]').forEach(function(x){x.classList.toggle('on',x===l)});newGame()}});
+  newGame();
+})();
+</script>
+<script type="module">import { setupLive } from "../shared/live.js"; setupLive({ id: "oneline", title: "한붓그리기", bestLabel: "성공한 문제 수" });</script>
+</body>
+</html>
