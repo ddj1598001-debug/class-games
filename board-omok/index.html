@@ -78,7 +78,7 @@ svg{width:min(92vw,600px);height:auto;display:block;touch-action:manipulation;bo
   function place(k){
     if(over||b[k])return false;b[k]=turn;hist.push(k);
     var x=k%N,y=Math.floor(k/N);
-    if(wins(x,y,turn)){over=true;var w=mode==='cpu'?(turn===me?'🎉 내가 이겼어요!':'컴퓨터가 이겼어요. 다시 도전!'):(turn===1?'흑':'백')+' 승리! 🎉';$('msg').innerHTML='<div class="win">'+w+'</div>'}
+    if(wins(x,y,turn)){over=true;if(mode==='cpu'&&window.liveReport){var mine=hist.filter(function(_,i){return (i%2===0)===(me===1)}).length;liveReport(turn===me?{win:true,key:(lv===2?0:1000)+mine,label:'승 ('+(lv===2?'보통':'쉬움')+', '+mine+'수)'}:{key:null,label:'패 ('+(lv===2?'보통':'쉬움')+')'})}var w=mode==='cpu'?(turn===me?'🎉 내가 이겼어요!':'컴퓨터가 이겼어요. 다시 도전!'):(turn===1?'흑':'백')+' 승리! 🎉';$('msg').innerHTML='<div class="win">'+w+'</div>'}
     else if(hist.length===N*N){over=true;$('msg').innerHTML='<div class="win">무승부예요</div>'}
     turn=3-turn;draw();return true;
   }
@@ -113,5 +113,6 @@ svg{width:min(92vw,600px);height:auto;display:block;touch-action:manipulation;bo
   newGame();
 })();
 </script>
+<script type="module">import { setupLive } from "../shared/live.js"; setupLive({ id: "omok", title: "오목", showWins: true, bestLabel: "가장 빨리 이긴 판", hint: "학생 결과는 컴퓨터와 대결한 판만 모여요." });</script>
 </body>
 </html>

@@ -90,7 +90,7 @@
   function go(){
     if(done||cur.length<len)return;
     var r=judge(cur);tries.push({g:cur.slice(),s:r.s,b:r.b});cur=[];
-    if(r.s===len){done=true;$('result').innerHTML='<div class="win">🎉 정답! '+tries.length+'번 만에 맞혔어요</div>'}
+    if(r.s===len){done=true;$('result').innerHTML='<div class="win">🎉 정답! '+tries.length+'번 만에 맞혔어요</div>';window.liveReport&&liveReport({key:(len===4?0:1000)+tries.length,label:len+'자리 '+tries.length+'번',win:true})}
     render();
   }
   document.addEventListener('click',function(e){
@@ -100,7 +100,7 @@
   $('goBtn').onclick=go;
   $('delBtn').onclick=function(){cur.pop();render()};
   $('newBtn').onclick=newGame;
-  $('giveBtn').onclick=function(){if(done)return;done=true;$('result').innerHTML='<div class="win">정답은 '+secret.join('')+' 이었어요</div>';render()};
+  $('giveBtn').onclick=function(){if(done)return;done=true;$('result').innerHTML='<div class="win">정답은 '+secret.join('')+' 이었어요</div>';render();window.liveReport&&liveReport({key:null,label:len+'자리 포기'})};
   document.addEventListener('keydown',function(e){
     if(/^[0-9]$/.test(e.key))add(+e.key);
     else if(e.key==='Backspace'){cur.pop();render()}
@@ -109,5 +109,6 @@
   newGame();
 })();
 </script>
+<script type="module">import { setupLive } from "../shared/live.js"; setupLive({ id: "baseball", title: "숫자야구", bestLabel: "최고 기록 (적은 횟수)", hint: "4자리 성공이 3자리보다 위 순위예요." });</script>
 </body>
 </html>

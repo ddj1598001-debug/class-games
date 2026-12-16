@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>리버시 · 중학교 수학 보드게임</title>
+<link rel="stylesheet" href="../shared/board.css">
+<style>
+.wrap{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}}
+.bd{display:grid;grid-template-columns:repeat(8,1fr);width:min(92vw,520px);aspect-ratio:1;background:#f3b8ab;border:3px solid #c2493a;border-radius:10px;gap:2px;padding:2px}
+.sq{background:#FDE5E1;display:grid;place-items:center;cursor:pointer;border-radius:4px;position:relative}
+.st{width:82%;height:82%;border-radius:50%;border:2px solid #222;transition:background .25s}
+.st.b{background:#222}.st.w{background:#fff}
+.mv::after{content:"";width:22%;height:22%;border-radius:50%;background:rgba(239,111,94,.75)}
+.sq.last{outline:3px solid var(--p);outline-offset:-3px}
+.score{display:flex;gap:16px;font-size:1.3rem;font-weight:800;align-items:center}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid #222;display:inline-block;vertical-align:middle;margin-right:4px}
+.dot.b{background:#222}.dot.w{background:#fff}
+.win{text-align:center;padding:14px;border-radius:14px;background:var(--pl);font-weight:800;font-size:1.2rem;margin-top:12px}
+</style>
+</head>
+<body>
+<header><h1>⚪ 리버시</h1><a href="../#보드게임">← 게임 모음</a></header>
+<main>
+<div class="box row">
+  <b>대결 방식</b>
+  <button data-mode="cpu" class="on">컴퓨터와 대결</button>
+  <button data-mode="two">친구와 대결 (한 기기)</button>
+  <span id="cpuOpts" class="row"><b style="margin-left:8px">난이도</b><button data-lv="1">쉬움</button><button data-lv="2" class="on">보통</button></span>
+</div>
+<div class="wrap">
+  <div class="box"><div class="bd" id="bd"></div></div>
+  <div class="box">
+    <div class="score"><span><span class="dot b"></span><span id="sb">2</span></span><span><span class="dot w"></span><span id="sw">2</span></span></div>
+    <div class="note" id="turn" style="margin-top:8px;font-weight:700"></div>
+    <div class="row" style="margin-top:12px"><button id="newBtn" class="p">새 게임</button></div>
+    <div id="msg"></div>
+    <details open><summary>게임 방법</summary>
+      <ol class="note">
+        <li>흑(나)이 먼저 둬요. 상대 돌을 내 돌 두 개 사이에 끼울 수 있는 칸(분홍 점)에만 둘 수 있어요.</li>
+        <li>가로·세로·대각선으로 끼인 상대 돌은 모두 내 색으로 뒤집혀요.</li>
+        <li>둘 곳이 없으면 차례가 넘어가고, 둘 다 둘 곳이 없으면 끝나요. 돌이 많은 쪽이 이겨요.</li>
+      </ol>
+      <p class="note">💡 생각해 보기: 모서리 칸을 차지하면 왜 유리할까요?</p>
+    </details>
+  </div>
+</div>
+</main>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)},D=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  var b,turn,mode='cpu',lv=2,over,last=-1,busy=false;
+  var W=[100,-20,10,5,5,10,-20,100,-20,-50,-2,-2,-2,-2,-50,-20,10,-2,1,1,1,1,-2,10,5,-2,1,0,0,1,-2,5,5,-2,1,0,0,1,-2,5,10,-2,1,1,1,1,-2,10,-20,-50,-2,-2,-2,-2,-50,-20,100,-20,10,5,5,10,-20,100];
+  function flips(bd,k,p){if(bd[k])return[];var x=k%8,y=k>>3,out=[];
+    D.forEach(function(d){var t=[],cx=x+d[0],cy=y+d[1];while(cx>=0&&cy>=0&&cx<8&&cy<8&&bd[cy*8+cx]===3-p){t.push(cy*8+cx);cx+=d[0];cy+=d[1]}
+      if(t.length&&cx>=0&&cy>=0&&cx<8&&cy<8&&bd[cy*8+cx]===p)out=out.concat(t)});return out}
+  function moves(bd,p){var m=[];for(var k=0;k<64;k++)if(flips(bd,k,p).length)m.push(k);return m}
+  function cnt(p){return b.filter(function(v){return v===p}).length}
+  function render(){
+    var mv=over||(mode==='cpu'&&turn===2)?[]:moves(b,turn),h='';
+    for(var k=0;k<64;k++)h+='<div class="sq'+(mv.indexOf(k)>=0?' mv':'')+(k===last?' last':'')+'" data-k="'+k+'">'+(b[k]?'<div class="st '+(b[k]===1?'b':'w')+'"></div>':'')+'</div>';
+    $('bd').innerHTML=h;$('sb').textContent=cnt(1);$('sw').textContent=cnt(2);
+    $('turn').textContent=over?'':(mode==='cpu'?(turn===1?'내 차례 (흑)':'컴퓨터 생각 중…'):(turn===1?'흑 차례':'백 차례'));
+  }
+  function finish(){over=true;var x=cnt(1),y=cnt(2),t;
+    if(mode==='cpu')t=x>y?'🎉 내가 이겼어요! ('+x+' : '+y+')':x<y?'컴퓨터가 이겼어요 ('+x+' : '+y+')':'무승부 ('+x+' : '+y+')';
+    else t=x>y?'흑 승리! ('+x+' : '+y+')':x<y?'백 승리! ('+x+' : '+y+')':'무승부';
+    $('msg').innerHTML='<div class="win">'+t+'</div>';
+    if(mode==='cpu'&&window.liveReport)liveReport(x>y?{win:true,key:(lv===2?0:1000)-(x-y),label:'승 '+x+':'+y+' ('+(lv===2?'보통':'쉬움')+')'}:{key:null,label:(x<y?'패 ':'무 ')+x+':'+y});
+    render()}
+  function next(){turn=3-turn;if(!moves(b,turn).length){turn=3-turn;if(!moves(b,turn).length){finish();return}}
+    render();if(mode==='cpu'&&turn===2&&!over){busy=true;setTimeout(function(){busy=false;cpu()},450)}}
+  function play(k){var f=flips(b,k,turn);if(!f.length)return;b[k]=turn;f.forEach(function(i){b[i]=turn});last=k;next()}
+  function cpu(){var m=moves(b,2),best=-1e9,bk=m[0];
+    m.forEach(function(k){var s=lv===1?Math.random()*10+flips(b,k,2).length:W[k]+flips(b,k,2).length*2+Math.random();
+      if(lv===2){var nb=b.slice(),f=flips(nb,k,2);nb[k]=2;f.forEach(function(i){nb[i]=2});var om=moves(nb,1);s-=om.length*1.5;if(om.some(function(c){return W[c]===100}))s-=60}
+      if(s>best){best=s;bk=k}});play(bk)}
+  function newGame(){b=new Array(64).fill(0);b[27]=b[36]=2;b[28]=b[35]=1;turn=1;over=false;last=-1;$('msg').innerHTML='';render()}
+  $('bd').addEventListener('click',function(e){var s=e.target.closest('[data-k]');if(!s||over||busy)return;if(mode==='cpu'&&turn!==1)return;play(+s.dataset.k)});
+  $('newBtn').onclick=newGame;
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mode]');if(m){mode=m.dataset.mode;document.querySelectorAll('[data-mode]').forEach(function(x){x.classList.toggle('on',x===m)});$('cpuOpts').style.display=mode==='cpu'?'':'none';newGame();return}
+    var l=e.target.closest('[data-lv]');if(l){lv=+l.dataset.lv;document.querySelectorAll('[data-lv]').forEach(function(x){x.classList.toggle('on',x===l)});newGame()}
+  });
+  newGame();
+})();
+</script>
+<script type="module">import { setupLive } from "../shared/live.js"; setupLive({ id: "reversi", title: "리버시", showWins: true, bestLabel: "가장 크게 이긴 판", hint: "학생 결과는 컴퓨터와 대결한 판만 모여요." });</script>
+</body>
+</html>

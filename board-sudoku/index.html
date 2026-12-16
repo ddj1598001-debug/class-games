@@ -59,7 +59,7 @@
 <script>
 (function(){
   var $=function(id){return document.getElementById(id)};
-  var sol=[],given=[],cur=[],sel=-1,lv='easy',t0=0,timer=null,done=false,bad={};
+  var sol=[],given=[],cur=[],sel=-1,lv='easy',t0=0,timer=null,done=false,bad={},hints=0;var LVN={easy:'쉬움',mid:'보통',hard:'어려움'},LVO={hard:0,mid:1,easy:2};
   var HOLES={easy:38,mid:47,hard:54};
   function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
   function ok(b,i,v){var r=Math.floor(i/9),c=i%9,br=r-r%3,bc=c-c%3;
@@ -75,7 +75,7 @@
       if(count(p.slice(),2)!==1)p[i]=keep;else holes++}
     given=p.map(function(v){return v>0});cur=p.slice();
   }
-  function newGame(){make();sel=-1;done=false;bad={};$('msg').innerHTML='';t0=Date.now();clearInterval(timer);timer=setInterval(tick,500);tick();render()}
+  function newGame(){make();hints=0;sel=-1;done=false;bad={};$('msg').innerHTML='';t0=Date.now();clearInterval(timer);timer=setInterval(tick,500);tick();render()}
   function tick(){if(done)return;var s=Math.floor((Date.now()-t0)/1000);$('time').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
   function render(){
     var sr=Math.floor(sel/9),sc=sel%9,sv=sel>=0?cur[sel]:0,h='';
@@ -91,7 +91,7 @@
     $('pad').innerHTML=p+'<button data-v="0">✕</button>';
   }
   function put(v){if(done||sel<0||given[sel])return;cur[sel]=v;delete bad[sel];render();
-    if(cur.every(function(x,i){return x===sol[i]})){done=true;clearInterval(timer);$('msg').innerHTML='<div class="win">🎉 완성! 걸린 시간 '+$('time').textContent+'</div>';render()}}
+    if(cur.every(function(x,i){return x===sol[i]})){done=true;clearInterval(timer);$('msg').innerHTML='<div class="win">🎉 완성! 걸린 시간 '+$('time').textContent+'</div>';render();var sec=Math.floor((Date.now()-t0)/1000);window.liveReport&&liveReport({key:LVO[lv]*1e6+hints*1000+sec,label:LVN[lv]+' '+$('time').textContent+(hints?' (힌트 '+hints+')':''),win:true})}}
   function toast(t){var e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(function(){e.classList.remove('show')},1400)}
   document.addEventListener('click',function(e){
     var c=e.target.closest('[data-i]');if(c){sel=+c.dataset.i;render();return}
@@ -102,7 +102,7 @@
   $('eraseBtn').onclick=function(){put(0)};
   $('checkBtn').onclick=function(){bad={};var n=0;cur.forEach(function(v,i){if(v&&v!==sol[i]){bad[i]=1;n++}});render();toast(n?'틀린 칸이 '+n+'개 있어요':'지금까지 틀린 칸은 없어요')};
   $('hintBtn').onclick=function(){if(done)return;var e=[];cur.forEach(function(v,i){if(v!==sol[i])e.push(i)});if(!e.length)return;
-    var i=sel>=0&&cur[sel]!==sol[sel]&&!given[sel]?sel:e[Math.floor(Math.random()*e.length)];sel=i;put(sol[i])};
+    var i=sel>=0&&cur[sel]!==sol[sel]&&!given[sel]?sel:e[Math.floor(Math.random()*e.length)];sel=i;hints++;put(sol[i])};
   document.addEventListener('keydown',function(e){
     if(/^[1-9]$/.test(e.key))put(+e.key);
     else if(e.key==='Backspace'||e.key==='Delete'||e.key==='0')put(0);
@@ -111,5 +111,6 @@
   newGame();
 })();
 </script>
+<script type="module">import { setupLive } from "../shared/live.js"; setupLive({ id: "sudoku", title: "스도쿠", bestLabel: "최고 기록", hint: "어려운 단계·힌트 적게·빠를수록 위 순위예요." });</script>
 </body>
 </html>

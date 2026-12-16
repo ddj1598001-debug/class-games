@@ -63,7 +63,7 @@ tr.r1 td{background:var(--p)}tr.r2 td,tr.r3 td{background:var(--pl)}
     $('bigBtn').textContent='다시 하기';$('bigBtn').classList.remove('stop');
     var a=Math.abs(d),msg=a<0.005?'🎯 완벽해요! 정확히 3.14초!':a<0.05?'👏 아주 가까워요!':a<0.2?'🙂 꽤 가까워요':'조금 더 연습해 봐요';
     $('res').textContent=msg+' ('+(d>=0?'+':'−')+a.toFixed(2)+'초)';
-    if(!$('show').checked){var r=load();r.push({n:$('name').value.trim()||'이름 없음',t:Math.round(s*100)/100});save(r);rank()}
+    if(!$('show').checked){var r=load();r.push({n:$('name').value.trim()||'이름 없음',t:Math.round(s*100)/100});save(r);rank();window.liveReport&&liveReport({key:Math.round(a*100),label:s.toFixed(2)+'초'})}
   }
   $('bigBtn').onclick=press;
   document.addEventListener('keydown',function(e){if(e.code==='Space'&&document.activeElement!==$('name')){e.preventDefault();press()}});
@@ -71,5 +71,6 @@ tr.r1 td{background:var(--p)}tr.r2 td,tr.r3 td{background:var(--pl)}
   rank();
 })();
 </script>
+<script type="module">import { setupLive } from "../shared/live.js"; setupLive({ id: "pi314", title: "원주율 3.14초 맞추기", bestLabel: "가장 가까운 기록", hint: "시계 보이기(연습) 기록은 보내지 않아요." });</script>
 </body>
 </html>

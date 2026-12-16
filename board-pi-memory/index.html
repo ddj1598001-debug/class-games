@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>원주율 암기 테스트 · 중학교 수학 보드게임</title>
+<link rel="stylesheet" href="../shared/board.css">
+<style>
+.digits{font-size:1.6rem;font-weight:800;letter-spacing:.08em;word-break:break-all;line-height:1.7;min-height:3.4em;font-variant-numeric:tabular-nums}
+.digits .g{color:#222}.digits .x{background:#222;color:#fff;border-radius:4px;padding:0 2px}.digits .a{color:#c2493a}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:460px;margin:14px auto 0}
+.pad button{font-size:1.6rem;padding:14px 0}
+.cnt{font-size:3rem;font-weight:900;color:var(--p);text-align:center}
+.win{text-align:center;padding:14px;border-radius:14px;background:var(--pl);font-weight:800;font-size:1.2rem;margin-top:12px}
+</style>
+</head>
+<body>
+<header><h1>🥧 원주율 암기 테스트</h1><a href="../#보드게임">← 게임 모음</a></header>
+<main>
+<div class="box row">
+  <b>방식</b>
+  <button data-m="test" class="on">시험 (틀리면 끝)</button>
+  <button data-m="learn">연습 (다음 숫자 미리 보기)</button>
+  <span style="flex:1"></span>
+  <button id="newBtn" class="p">처음부터</button>
+</div>
+<div class="box">
+  <div class="cnt"><span id="n">0</span><span style="font-size:1.2rem;color:var(--sub)"> 자리</span></div>
+  <div class="digits" id="dg"></div>
+  <div class="pad" id="pad"></div>
+  <div id="msg"></div>
+  <p class="note">π = 3.14159… 소수점 아래 숫자를 차례대로 누르세요. 키보드 숫자도 돼요. 연습 기록은 선생님 화면에 보내지 않아요.</p>
+</div>
+</main>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var PI='14159265358979323846264338327950288419716939937510582097494459230781640628620899862803482534211706798214808651328230664709384460955058223172535940812848111745028410270193852110555964462294895493038196';
+  var pos=0,mode='test',over=false,wrong=null;
+  function render(){
+    var h='<span class="g">3.</span>';for(var i=0;i<pos;i++)h+='<span class="g">'+PI[i]+'</span>';
+    if(wrong!=null)h+='<span class="x">'+wrong+'</span> <span class="a">→ 정답 '+PI.slice(pos,pos+5)+'…</span>';
+    else if(mode==='learn')h+='<span class="a">'+PI.slice(pos,pos+5)+'</span>';
+    $('dg').innerHTML=h;$('n').textContent=pos;
+    var p='';for(var n=1;n<=10;n++)p+='<button data-v="'+(n%10)+'"'+(over?' disabled':'')+'>'+(n%10)+'</button>';$('pad').innerHTML=p}
+  function press(v){if(over)return;
+    if(String(v)===PI[pos]){pos++;wrong=null;if(pos===PI.length){over=true;$('msg').innerHTML='<div class="win">🏆 200자리 모두 성공!</div>';rep()}}
+    else if(mode==='test'){wrong=v;over=true;$('msg').innerHTML='<div class="win">'+pos+'자리까지 외웠어요!</div>';rep()}
+    else wrong=v;
+    render()}
+  function rep(){if(mode==='test'&&window.liveReport)liveReport({key:-pos,label:pos+'자리'})}
+  function reset(){pos=0;over=false;wrong=null;$('msg').innerHTML='';render()}
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-v]');if(b){press(+b.dataset.v);return}
+    var m=e.target.closest('[data-m]');if(m){mode=m.dataset.m;document.querySelectorAll('[data-m]').forEach(function(x){x.classList.toggle('on',x===m)});reset()}});
+  document.addEventListener('keydown',function(e){if(/^[0-9]$/.test(e.key))press(+e.key)});
+  $('newBtn').onclick=reset;reset();
+})();
+</script>
+<script type="module">import { setupLive } from "../shared/live.js"; setupLive({ id: "pimemory", title: "원주율 암기 테스트", bestLabel: "최고 기록", hint: "시험 방식 기록만 모여요." });</script>
+</body>
+</html>
