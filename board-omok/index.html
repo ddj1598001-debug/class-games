@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오목 · 중학교 수학 보드게임</title>
+<link rel="stylesheet" href="../shared/board.css">
+<style>
+.wrap{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}}
+svg{width:min(92vw,600px);height:auto;display:block;touch-action:manipulation;border-radius:12px}
+.turn{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15rem}
+.dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--ink)}
+.dot.b{background:#222}.dot.w{background:#fff}
+.win{text-align:center;padding:14px;border-radius:14px;background:var(--pl);font-weight:800;font-size:1.2rem;margin-top:12px}
+.coord{font-size:.9rem;color:var(--sub);margin-top:6px}
+</style>
+</head>
+<body>
+<header><h1>⚫ 오목</h1><a href="../#보드게임">← 게임 모음</a></header>
+<main>
+<div class="box row">
+  <b>대결 방식</b>
+  <button data-mode="cpu" class="on">컴퓨터와 대결</button>
+  <button data-mode="two">친구와 대결 (한 기기)</button>
+  <span id="cpuOpts" class="row">
+    <b style="margin-left:8px">난이도</b>
+    <button data-lv="1">쉬움</button><button data-lv="2" class="on">보통</button>
+    <b style="margin-left:8px">나는</b>
+    <button data-me="1" class="on">흑(먼저)</button><button data-me="2">백(나중)</button>
+  </span>
+</div>
+<div class="wrap">
+  <div class="box"><svg id="bd" viewBox="0 0 640 640"></svg></div>
+  <div class="box">
+    <div class="turn" id="turn"></div>
+    <div class="coord" id="last"></div>
+    <div class="row" style="margin-top:12px"><button id="undoBtn">한 수 무르기</button><button id="newBtn" class="p">새 게임</button></div>
+    <div id="msg"></div>
+    <details open><summary>게임 방법</summary>
+      <ol class="note">
+        <li>흑이 먼저, 흑과 백이 번갈아 교차점에 돌을 하나씩 놓아요.</li>
+        <li>가로·세로·대각선으로 내 돌 5개를 먼저 한 줄로 이으면 이겨요.</li>
+        <li>판은 15×15예요. 놓은 자리의 좌표(가로 번호, 세로 번호)가 표시돼요.</li>
+      </ol>
+      <p class="note">💡 수업 팁: 마지막 수의 좌표를 학생이 말로 불러 주게 하면 좌표 읽기 연습이 돼요.</p>
+    </details>
+  </div>
+</div>
+</main>
+<script>
+(function(){
+  var N=15,S=40,O=40,$=function(id){return document.getElementById(id)};
+  var b,hist,turn,over,mode='cpu',lv=2,me=1,busy=false;
+  var DIRS=[[1,0],[0,1],[1,1],[1,-1]];
+  function at(x,y){return x<0||y<0||x>=N||y>=N?-1:b[y*N+x]}
+  function line(x,y,dx,dy,p){var n=1,i;for(i=1;at(x+dx*i,y+dy*i)===p;i++)n++;for(i=1;at(x-dx*i,y-dy*i)===p;i++)n++;return n}
+  function wins(x,y,p){return DIRS.some(function(d){return line(x,y,d[0],d[1],p)>=5})}
+  function draw(){
+    var h='<rect x="0" y="0" width="640" height="640" fill="#FDE5E1"/>';
+    for(var i=0;i<N;i++){var p=O+i*S;
+      h+='<line x1="'+O+'" y1="'+p+'" x2="'+(O+(N-1)*S)+'" y2="'+p+'" stroke="#b9877d" stroke-width="1.2"/>';
+      h+='<line x1="'+p+'" y1="'+O+'" x2="'+p+'" y2="'+(O+(N-1)*S)+'" stroke="#b9877d" stroke-width="1.2"/>';
+      h+='<text x="'+p+'" y="22" font-size="13" text-anchor="middle" fill="#6b5e5b">'+(i+1)+'</text>';
+      h+='<text x="18" y="'+(p+5)+'" font-size="13" text-anchor="middle" fill="#6b5e5b">'+(i+1)+'</text>'}
+    [[3,3],[11,3],[7,7],[3,11],[11,11]].forEach(function(q){h+='<circle cx="'+(O+q[0]*S)+'" cy="'+(O+q[1]*S)+'" r="4" fill="#b9877d"/>'});
+    var last=hist[hist.length-1];
+    for(var k=0;k<N*N;k++){if(!b[k])continue;var x=k%N,y=Math.floor(k/N);
+      h+='<circle cx="'+(O+x*S)+'" cy="'+(O+y*S)+'" r="17" fill="'+(b[k]===1?'#222':'#fff')+'" stroke="#222" stroke-width="1.5"/>';
+      if(k===last)h+='<circle cx="'+(O+x*S)+'" cy="'+(O+y*S)+'" r="5" fill="#EF6F5E"/>'}
+    for(k=0;k<N*N;k++){if(!b[k]&&!over)h+='<rect data-k="'+k+'" x="'+(O+(k%N)*S-S/2)+'" y="'+(O+Math.floor(k/N)*S-S/2)+'" width="'+S+'" height="'+S+'" fill="transparent" style="cursor:pointer"/>'}
+    $('bd').innerHTML=h;
+    var name=function(p){return mode==='cpu'?(p===me?'나':'컴퓨터'):(p===1?'흑':'백')};
+    $('turn').innerHTML=over?'':'<span class="dot '+(turn===1?'b':'w')+'"></span>'+name(turn)+' 차례'+(mode==='cpu'?' ('+(turn===1?'흑':'백')+')':'');
+    $('last').textContent=last!=null?'마지막 수: ('+(last%N+1)+', '+(Math.floor(last/N)+1)+')':'';
+    $('undoBtn').disabled=!hist.length||busy;
+  }
+  function place(k){
+    if(over||b[k])return false;b[k]=turn;hist.push(k);
+    var x=k%N,y=Math.floor(k/N);
+    if(wins(x,y,turn)){over=true;var w=mode==='cpu'?(turn===me?'🎉 내가 이겼어요!':'컴퓨터가 이겼어요. 다시 도전!'):(turn===1?'흑':'백')+' 승리! 🎉';$('msg').innerHTML='<div class="win">'+w+'</div>'}
+    else if(hist.length===N*N){over=true;$('msg').innerHTML='<div class="win">무승부예요</div>'}
+    turn=3-turn;draw();return true;
+  }
+  // 컴퓨터: 빈칸마다 공격·수비 점수를 매겨 가장 좋은 자리에 둠
+  function score(k,p){var x=k%N,y=Math.floor(k/N),t=0;
+    DIRS.forEach(function(d){var n=1,open=0,i;
+      for(i=1;at(x+d[0]*i,y+d[1]*i)===p;i++)n++;if(at(x+d[0]*i,y+d[1]*i)===0)open++;
+      for(i=1;at(x-d[0]*i,y-d[1]*i)===p;i++)n++;if(at(x-d[0]*i,y-d[1]*i)===0)open++;
+      if(n>=5)t+=1e7;else if(n===4)t+=open===2?2e5:open?2e4:0;else if(n===3)t+=open===2?8e3:open?500:0;else if(n===2)t+=open===2?300:open?40:0;else t+=open*5});
+    return t}
+  function cpuMove(){
+    var c=3-me,best=-1,bk=-1,near=function(k){var x=k%N,y=Math.floor(k/N);for(var dy=-2;dy<=2;dy++)for(var dx=-2;dx<=2;dx++)if(at(x+dx,y+dy)>0)return true;return false};
+    if(!hist.length){place(7*N+7);return}
+    for(var k=0;k<N*N;k++){if(b[k]||!near(k))continue;
+      var s=score(k,c)*1.1+score(k,me)*(lv===1?0.45:1)+Math.random()*(lv===1?400:20);
+      if(s>best){best=s;bk=k}}
+    place(bk);
+  }
+  function maybeCpu(){if(mode==='cpu'&&!over&&turn!==me){busy=true;draw();setTimeout(function(){busy=false;cpuMove()},350)}}
+  function newGame(){b=new Array(N*N).fill(0);hist=[];turn=1;over=false;$('msg').innerHTML='';draw();maybeCpu()}
+  $('bd').addEventListener('click',function(e){var r=e.target.closest('[data-k]');if(!r||busy)return;if(mode==='cpu'&&turn!==me)return;if(place(+r.dataset.k))maybeCpu()});
+  $('undoBtn').onclick=function(){if(busy)return;var n=mode==='cpu'?(turn===me?2:1):1;
+    while(n--&&hist.length){var k=hist.pop();b[k]=0;turn=3-turn}
+    if(mode==='cpu'&&turn!==me&&hist.length){var k2=hist.pop();b[k2]=0;turn=3-turn}
+    over=false;$('msg').innerHTML='';draw();maybeCpu()};
+  $('newBtn').onclick=newGame;
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mode]');if(m){mode=m.dataset.mode;document.querySelectorAll('[data-mode]').forEach(function(x){x.classList.toggle('on',x===m)});$('cpuOpts').style.display=mode==='cpu'?'':'none';newGame();return}
+    var l=e.target.closest('[data-lv]');if(l){lv=+l.dataset.lv;document.querySelectorAll('[data-lv]').forEach(function(x){x.classList.toggle('on',x===l)});newGame();return}
+    var w=e.target.closest('[data-me]');if(w){me=+w.dataset.me;document.querySelectorAll('[data-me]').forEach(function(x){x.classList.toggle('on',x===w)});newGame()}
+  });
+  newGame();
+})();
+</script>
+</body>
+</html>

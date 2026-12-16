@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스도쿠 · 중학교 수학 보드게임</title>
+<link rel="stylesheet" href="../shared/board.css">
+<style>
+.wrap{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}}
+.grid{display:grid;grid-template-columns:repeat(9,1fr);width:min(92vw,520px);aspect-ratio:1;border:3px solid var(--ink);border-radius:8px;overflow:hidden;background:#fff;user-select:none}
+.c{display:grid;place-items:center;font-size:clamp(1.1rem,4.4vw,1.75rem);border-right:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer;color:#c2493a;font-weight:700}
+.c.g{color:var(--ink);font-weight:800;cursor:default}
+.c:nth-child(9n+3),.c:nth-child(9n+6){border-right:2px solid var(--ink)}
+.c:nth-child(n+19):nth-child(-n+27),.c:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid var(--ink)}
+.c.same{background:#fff6f3}
+.c.hl{background:var(--pl)}
+.c.sel{background:var(--p);color:var(--ink)}
+.c.bad{background:#222;color:#fff}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.pad button{font-size:1.4rem;padding:12px 0}
+.win{text-align:center;padding:14px;border-radius:14px;background:var(--pl);font-weight:800;font-size:1.2rem;margin-top:12px}
+</style>
+</head>
+<body>
+<header><h1>🔢 스도쿠</h1><a href="../#보드게임">← 게임 모음</a></header>
+<main>
+<div class="box row">
+  <b>난이도</b>
+  <button data-lv="easy" class="on">쉬움</button>
+  <button data-lv="mid">보통</button>
+  <button data-lv="hard">어려움</button>
+  <span style="flex:1"></span>
+  <span class="big" id="time" style="font-size:1.3rem">00:00</span>
+  <button id="newBtn">새 문제</button>
+</div>
+<div class="wrap">
+  <div class="box"><div class="grid" id="grid"></div></div>
+  <div class="box">
+    <div class="note">칸을 누르고 아래 숫자를 누르세요. 키보드 숫자·방향키도 돼요.</div>
+    <div class="pad" id="pad"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="eraseBtn">지우기</button>
+      <button id="checkBtn">틀린 칸 확인</button>
+      <button id="hintBtn">힌트 (한 칸)</button>
+    </div>
+    <div id="msg"></div>
+    <details><summary>게임 방법</summary>
+      <ol class="note">
+        <li>9×9 판의 빈칸에 1부터 9까지 숫자를 넣어요.</li>
+        <li>가로줄 하나, 세로줄 하나, 굵은 선으로 나뉜 3×3 칸 하나에 1~9가 한 번씩만 들어가야 해요.</li>
+        <li>처음부터 있는 검은 숫자는 바꿀 수 없어요. 모든 문제는 답이 하나뿐이에요.</li>
+      </ol>
+    </details>
+  </div>
+</div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var sol=[],given=[],cur=[],sel=-1,lv='easy',t0=0,timer=null,done=false,bad={};
+  var HOLES={easy:38,mid:47,hard:54};
+  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+  function ok(b,i,v){var r=Math.floor(i/9),c=i%9,br=r-r%3,bc=c-c%3;
+    for(var k=0;k<9;k++){if(b[r*9+k]===v||b[k*9+c]===v||b[(br+Math.floor(k/3))*9+bc+k%3]===v)return false}return true}
+  function fill(b){var i=b.indexOf(0);if(i<0)return true;var vs=shuffle([1,2,3,4,5,6,7,8,9]);
+    for(var k=0;k<9;k++){if(ok(b,i,vs[k])){b[i]=vs[k];if(fill(b))return true;b[i]=0}}return false}
+  function count(b,lim){var i=b.indexOf(0);if(i<0)return 1;var n=0;
+    for(var v=1;v<=9&&n<lim;v++){if(ok(b,i,v)){b[i]=v;n+=count(b,lim-n);b[i]=0}}return n}
+  function make(){
+    var b=new Array(81).fill(0);fill(b);sol=b.slice();
+    var p=b.slice(),order=shuffle([...Array(81).keys()]),holes=0,target=HOLES[lv];
+    for(var k=0;k<81&&holes<target;k++){var i=order[k],keep=p[i];p[i]=0;
+      if(count(p.slice(),2)!==1)p[i]=keep;else holes++}
+    given=p.map(function(v){return v>0});cur=p.slice();
+  }
+  function newGame(){make();sel=-1;done=false;bad={};$('msg').innerHTML='';t0=Date.now();clearInterval(timer);timer=setInterval(tick,500);tick();render()}
+  function tick(){if(done)return;var s=Math.floor((Date.now()-t0)/1000);$('time').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+  function render(){
+    var sr=Math.floor(sel/9),sc=sel%9,sv=sel>=0?cur[sel]:0,h='';
+    for(var i=0;i<81;i++){var r=Math.floor(i/9),c=i%9,cls='c';
+      if(given[i])cls+=' g';
+      if(sel>=0&&(r===sr||c===sc||(Math.floor(r/3)===Math.floor(sr/3)&&Math.floor(c/3)===Math.floor(sc/3))))cls+=' same';
+      if(sv&&cur[i]===sv)cls+=' hl';
+      if(i===sel)cls+=' sel';
+      if(bad[i])cls+=' bad';
+      h+='<div class="'+cls+'" data-i="'+i+'">'+(cur[i]||'')+'</div>'}
+    $('grid').innerHTML=h;
+    var p='';for(var v=1;v<=9;v++){var used=cur.filter(function(x){return x===v}).length;p+='<button data-v="'+v+'"'+(used>=9?' disabled':'')+'>'+v+'</button>'}
+    $('pad').innerHTML=p+'<button data-v="0">✕</button>';
+  }
+  function put(v){if(done||sel<0||given[sel])return;cur[sel]=v;delete bad[sel];render();
+    if(cur.every(function(x,i){return x===sol[i]})){done=true;clearInterval(timer);$('msg').innerHTML='<div class="win">🎉 완성! 걸린 시간 '+$('time').textContent+'</div>';render()}}
+  function toast(t){var e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(function(){e.classList.remove('show')},1400)}
+  document.addEventListener('click',function(e){
+    var c=e.target.closest('[data-i]');if(c){sel=+c.dataset.i;render();return}
+    var v=e.target.closest('[data-v]');if(v){put(+v.dataset.v);return}
+    var l=e.target.closest('[data-lv]');if(l){lv=l.dataset.lv;document.querySelectorAll('[data-lv]').forEach(function(b){b.classList.toggle('on',b===l)});newGame()}
+  });
+  $('newBtn').onclick=newGame;
+  $('eraseBtn').onclick=function(){put(0)};
+  $('checkBtn').onclick=function(){bad={};var n=0;cur.forEach(function(v,i){if(v&&v!==sol[i]){bad[i]=1;n++}});render();toast(n?'틀린 칸이 '+n+'개 있어요':'지금까지 틀린 칸은 없어요')};
+  $('hintBtn').onclick=function(){if(done)return;var e=[];cur.forEach(function(v,i){if(v!==sol[i])e.push(i)});if(!e.length)return;
+    var i=sel>=0&&cur[sel]!==sol[sel]&&!given[sel]?sel:e[Math.floor(Math.random()*e.length)];sel=i;put(sol[i])};
+  document.addEventListener('keydown',function(e){
+    if(/^[1-9]$/.test(e.key))put(+e.key);
+    else if(e.key==='Backspace'||e.key==='Delete'||e.key==='0')put(0);
+    else{var d={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();sel=sel<0?0:Math.min(80,Math.max(0,sel+d));render()}}
+  });
+  newGame();
+})();
+</script>
+</body>
+</html>

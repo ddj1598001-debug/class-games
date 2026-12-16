@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>숫자야구 · 중학교 수학 보드게임</title>
+<link rel="stylesheet" href="../shared/board.css">
+<style>
+.wrap{display:grid;grid-template-columns:1fr 340px;gap:14px}
+@media(max-width:760px){.wrap{grid-template-columns:1fr}}
+.slots{display:flex;gap:10px;justify-content:center;margin:10px 0 16px}
+.slot{width:64px;height:76px;border-radius:14px;border:2px dashed var(--line);display:grid;place-items:center;font-size:2.2rem;font-weight:800;background:#fff}
+.slot.f{border:2px solid var(--p);background:var(--pl)}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:420px;margin:0 auto}
+.pad button{font-size:1.5rem;padding:14px 0}
+.pad button.used{opacity:.3}
+.acts{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.acts button{min-width:110px}
+.hist{max-height:520px;overflow:auto}
+.h{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:12px;background:var(--card);margin-bottom:6px;font-weight:700}
+.h .n{font-size:1.3rem;letter-spacing:.2em}
+.h .r span{display:inline-block;min-width:44px;text-align:center;border-radius:999px;padding:2px 8px;margin-left:4px}
+.s{background:var(--p)}.b{background:var(--pl)}.o{background:var(--ink);color:#fff}
+.h.new{animation:pop .4s}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.win{text-align:center;padding:14px;border-radius:14px;background:var(--pl);font-weight:800;font-size:1.3rem;margin-top:12px}
+</style>
+</head>
+<body>
+<header><h1>⚾ 숫자야구</h1><a href="../#보드게임">← 게임 모음</a></header>
+<main>
+<div class="box row">
+  <b>자릿수</b>
+  <button data-len="3" class="on">3자리</button>
+  <button data-len="4">4자리</button>
+  <span style="flex:1"></span>
+  <button id="newBtn">새 게임</button>
+  <button id="giveBtn">정답 보기</button>
+</div>
+<div class="wrap">
+  <div class="box">
+    <div class="note" id="info"></div>
+    <div class="slots" id="slots"></div>
+    <div class="pad" id="pad"></div>
+    <div class="acts"><button id="delBtn">⌫ 지우기</button><button id="goBtn" class="p">확인</button></div>
+    <div id="result"></div>
+  </div>
+  <div class="box">
+    <div class="row" style="justify-content:space-between"><b>기록</b><span class="note" id="cnt">0번째 도전</span></div>
+    <div class="hist" id="hist"></div>
+    <details><summary>게임 방법</summary>
+      <ol class="note">
+        <li>컴퓨터가 서로 다른 숫자로 된 비밀 수를 정해요. (0도 쓸 수 있고, 맨 앞자리에 올 수도 있어요.)</li>
+        <li>같은 자릿수로 수를 불러요.</li>
+        <li>숫자와 자리가 모두 맞으면 <b>스트라이크(S)</b>, 숫자는 있지만 자리가 다르면 <b>볼(B)</b>, 하나도 없으면 <b>아웃</b>이에요.</li>
+        <li>모든 자리가 스트라이크가 되면 성공! 적은 횟수로 맞힐수록 잘한 거예요.</li>
+      </ol>
+      <p class="note">💡 생각해 보기: 3자리 비밀 수는 모두 10×9×8 = 720가지예요. 힌트 하나를 받을 때마다 남은 후보가 얼마나 줄어들까요?</p>
+    </details>
+  </div>
+</div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var len=3, secret=[], cur=[], tries=[], done=false;
+  function toast(t){var e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(function(){e.classList.remove('show')},1400)}
+  function newGame(){
+    var d=[0,1,2,3,4,5,6,7,8,9];
+    for(var i=d.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=d[i];d[i]=d[j];d[j]=t}
+    secret=d.slice(0,len);cur=[];tries=[];done=false;
+    $('info').textContent='서로 다른 숫자 '+len+'개로 된 비밀 수를 맞혀 보세요.';
+    $('result').innerHTML='';render();
+  }
+  function judge(g){var s=0,b=0;g.forEach(function(x,i){if(secret[i]===x)s++;else if(secret.indexOf(x)>=0)b++});return{s:s,b:b}}
+  function render(){
+    var h='';for(var i=0;i<len;i++)h+='<div class="slot'+(cur[i]!=null?' f':'')+'">'+(cur[i]!=null?cur[i]:'')+'</div>';
+    $('slots').innerHTML=h;
+    var p='';for(var n=1;n<=10;n++){var v=n%10;p+='<button data-d="'+v+'" class="'+(cur.indexOf(v)>=0?'used':'')+'"'+(done?' disabled':'')+'>'+v+'</button>'}
+    $('pad').innerHTML=p;
+    $('goBtn').disabled=done||cur.length<len;$('delBtn').disabled=done||!cur.length;
+    $('cnt').textContent=tries.length+'번째 도전';
+    $('hist').innerHTML=tries.slice().reverse().map(function(t,k){
+      var r=t.s===0&&t.b===0?'<span class="o">아웃</span>':(t.s?'<span class="s">'+t.s+'S</span>':'')+(t.b?'<span class="b">'+t.b+'B</span>':'');
+      return '<div class="h'+(k===0?' new':'')+'"><span class="note">'+(tries.length-k)+'</span><span class="n">'+t.g.join('')+'</span><span class="r">'+r+'</span></div>';
+    }).join('')||'<p class="note">아직 기록이 없어요.</p>';
+  }
+  function add(d){if(done||cur.length>=len)return;if(cur.indexOf(d)>=0){toast('같은 숫자는 한 번만 쓸 수 있어요');return}cur.push(d);render()}
+  function go(){
+    if(done||cur.length<len)return;
+    var r=judge(cur);tries.push({g:cur.slice(),s:r.s,b:r.b});cur=[];
+    if(r.s===len){done=true;$('result').innerHTML='<div class="win">🎉 정답! '+tries.length+'번 만에 맞혔어요</div>'}
+    render();
+  }
+  document.addEventListener('click',function(e){
+    var d=e.target.closest('[data-d]');if(d){add(+d.dataset.d);return}
+    var l=e.target.closest('[data-len]');if(l){len=+l.dataset.len;document.querySelectorAll('[data-len]').forEach(function(b){b.classList.toggle('on',b===l)});newGame()}
+  });
+  $('goBtn').onclick=go;
+  $('delBtn').onclick=function(){cur.pop();render()};
+  $('newBtn').onclick=newGame;
+  $('giveBtn').onclick=function(){if(done)return;done=true;$('result').innerHTML='<div class="win">정답은 '+secret.join('')+' 이었어요</div>';render()};
+  document.addEventListener('keydown',function(e){
+    if(/^[0-9]$/.test(e.key))add(+e.key);
+    else if(e.key==='Backspace'){cur.pop();render()}
+    else if(e.key==='Enter')go();
+  });
+  newGame();
+})();
+</script>
+</body>
+</html>
