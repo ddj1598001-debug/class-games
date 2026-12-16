@@ -142,7 +142,7 @@ export function setupLive(opt) {
         <div class="box"><div class="lv-qr" id="lvQr" title="눌러서 크게 보기"></div><div class="note" style="text-align:center;margin-top:6px">QR을 누르면 크게 보여요</div></div>
       </div>
       <div class="box"><b>🏆 실시간 결과</b>
-        <table class="lv-tb"><thead><tr><th>순위</th><th>번호/이름</th><th>판 수</th>${opt.showWins ? "<th>이긴 판</th>" : ""}<th>${esc(opt.bestLabel || "최고 기록")}</th><th>최근 기록</th></tr></thead><tbody id="lvRows"></tbody></table>
+        <table class="lv-tb"><thead><tr><th>순위</th><th>번호/이름</th><th>판 수</th>${opt.showWins ? "<th>이긴 판</th>" : ""}${opt.noBest ? "" : `<th>${esc(opt.bestLabel || "최고 기록")}</th>`}<th>${esc(opt.lastLabel || "최근 기록")}</th></tr></thead><tbody id="lvRows"></tbody></table>
       </div>`;
     await loadQR();
     drawQR(tv.querySelector("#lvQr"), url, 220);
@@ -158,8 +158,8 @@ export function setupLive(opt) {
       tv.querySelector("#lvChips").innerHTML = ps.sort((a, b) => (a.at || 0) - (b.at || 0))
         .map(p => `<span class="lv-chip ${p.plays > 0 ? "done" : ""} ${p.online === false ? "off" : ""}">${esc(p.name)}${p.plays > 0 ? " ✓" : ""}</span>`).join("") || `<span class="note">아직 들어온 학생이 없어요</span>`;
       const rows = played.sort((a, b) => (opt.showWins ? (b.wins || 0) - (a.wins || 0) : 0) || ((a.bestKey ?? 1e15) - (b.bestKey ?? 1e15)) || b.plays - a.plays);
-      tv.querySelector("#lvRows").innerHTML = rows.map((p, i) => `<tr class="r${i + 1}"><td>${i + 1}</td><td>${esc(p.name)}</td><td>${p.plays}</td>${opt.showWins ? `<td>${p.wins || 0}</td>` : ""}<td>${esc(p.best ?? "-")}</td><td>${esc(p.last ?? "-")}</td></tr>`).join("")
-        || `<tr><td colspan="${opt.showWins ? 6 : 5}" class="note">아직 기록이 없어요</td></tr>`;
+      tv.querySelector("#lvRows").innerHTML = rows.map((p, i) => `<tr class="r${i + 1}"><td>${i + 1}</td><td>${esc(p.name)}</td><td>${p.plays}</td>${opt.showWins ? `<td>${p.wins || 0}</td>` : ""}${opt.noBest ? "" : `<td>${esc(p.best ?? "-")}</td>`}<td>${esc(p.last ?? "-")}</td></tr>`).join("")
+        || `<tr><td colspan="${4 + (opt.showWins ? 1 : 0) + (opt.noBest ? 0 : 1)}" class="note">아직 기록이 없어요</td></tr>`;
     });
   }
 

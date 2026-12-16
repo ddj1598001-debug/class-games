@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>다리 잇기 퍼즐 · 중학교 수학 보드게임</title>
+<link rel="stylesheet" href="../shared/board.css">
+<style>
+.wrap{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}}
+svg{width:min(92vw,560px);height:auto;display:block;background:#fff;border-radius:14px;touch-action:none;user-select:none}
+.win{text-align:center;padding:14px;border-radius:14px;background:var(--pl);font-weight:800;font-size:1.2rem;margin-top:12px}
+</style>
+</head>
+<body>
+<header><h1>🌉 다리 잇기 퍼즐</h1><a href="../#보드게임">← 게임 모음</a></header>
+<main>
+<div class="box row">
+  <b>크기</b>
+  <button data-sz="7" class="on">쉬움 (7×7)</button><button data-sz="9">보통 (9×9)</button><button data-sz="12">어려움 (12×12)</button>
+  <span style="flex:1"></span>
+  <span class="big" id="time" style="font-size:1.3rem">00:00</span>
+  <button id="newBtn">새 문제</button>
+</div>
+<div class="wrap">
+  <div class="box"><svg id="sv"></svg></div>
+  <div class="box">
+    <div class="note" id="info" style="font-weight:700">섬을 누른 뒤, 같은 줄의 다른 섬을 누르면 다리가 놓여요.</div>
+    <div class="row" style="margin-top:10px"><button id="undoBtn">되돌리기</button><button id="clearBtn">모두 지우기</button></div>
+    <div id="msg"></div>
+    <details open><summary>게임 방법</summary>
+      <ol class="note">
+        <li>동그라미(섬) 안의 숫자는 그 섬에 연결되어야 하는 다리의 개수예요.</li>
+        <li>다리는 가로나 세로로만, 두 섬 사이에 최대 2개까지 놓을 수 있어요. 같은 두 섬을 다시 누르면 1개 → 2개 → 0개로 바뀌어요.</li>
+        <li>다리끼리는 서로 엇갈릴 수 없어요.</li>
+        <li>모든 섬의 숫자를 맞추고, 모든 섬이 다리로 하나로 이어지면 성공!</li>
+      </ol>
+      <p class="note">💡 생각해 보기: 모든 섬의 숫자를 더하면 항상 짝수예요. 왜 그럴까요? (다리 하나는 섬 두 개에 한 번씩 세어져요)</p>
+    </details>
+  </div>
+</div>
+</main>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)},sv=$('sv');
+  var N=7,isl,occ,need,br,sel=null,hist,done,t0,timer,sol;
+  var DIR=[[1,0],[0,1],[-1,0],[0,-1]];
+  function gen(){ // 섬과 다리를 실제로 놓아 가며 문제를 만듦 → 늘 풀 수 있음
+    var target={7:9,9:14,12:22}[N];
+    for(var tries=0;tries<300;tries++){
+      isl=[];occ={};var bri={},grid={};
+      var s=[Math.floor(Math.random()*N),Math.floor(Math.random()*N)];isl.push(s);grid[s]=0;
+      for(var step=0;step<target*30&&isl.length<target;step++){
+        var a=Math.floor(Math.random()*isl.length),A=isl[a],d=DIR[Math.floor(Math.random()*4)],len=2+Math.floor(Math.random()*3);
+        var x=A[0]+d[0]*len,y=A[1]+d[1]*len;if(x<0||y<0||x>=N||y>=N||grid[[x,y]]!=null)continue;
+        var ok=true,cells=[];for(var t=1;t<len;t++){var c=[A[0]+d[0]*t,A[1]+d[1]*t];if(grid[c]!=null||occ[c]){ok=false;break}cells.push(c)}
+        if(!ok)continue;
+        // 새 섬 바로 옆에 다른 섬이 붙지 않게
+        var adj=false;DIR.forEach(function(e){var q=[x+e[0],y+e[1]];if(grid[q]!=null&&!(q[0]===A[0]&&q[1]===A[1]))adj=true});if(adj)continue;
+        // 새 섬 위치가 기존 다리 위면 안 됨
+        if(occ[[x,y]])continue;
+        grid[[x,y]]=isl.length;isl.push([x,y]);cells.forEach(function(c){occ[c]=1});
+        bri[a+'-'+(isl.length-1)]=1+(Math.random()<0.4?1:0)}
+      if(isl.length<target)continue;
+      // 이미 한 줄에 마주 보는 섬끼리 다리 하나 더(교차 없을 때) — 다양하게
+      sol=bri;need=isl.map(function(){return 0});Object.keys(bri).forEach(function(k){var p=k.split('-');need[+p[0]]+=bri[k];need[+p[1]]+=bri[k]});
+      return}
+  }
+  function idxAt(x,y){for(var i=0;i<isl.length;i++)if(isl[i][0]===x&&isl[i][1]===y)return i;return -1}
+  function key(a,b){return a<b?a+'-'+b:b+'-'+a}
+  function between(a,b){var A=isl[a],B=isl[b],cells=[];
+    if(A[0]===B[0]){var y0=Math.min(A[1],B[1]),y1=Math.max(A[1],B[1]);for(var y=y0+1;y<y1;y++)cells.push([A[0],y])}
+    else if(A[1]===B[1]){var x0=Math.min(A[0],B[0]),x1=Math.max(A[0],B[0]);for(var x=x0+1;x<x1;x++)cells.push([x,A[1]])}
+    else return null;
+    for(var i=0;i<cells.length;i++)if(idxAt(cells[i][0],cells[i][1])>=0)return null;return cells}
+  function blocked(a,b){var cs=between(a,b);if(!cs)return true;var horiz=isl[a][1]===isl[b][1];
+    return Object.keys(br).some(function(k){if(!br[k]||k===key(a,b))return false;var p=k.split('-').map(Number),h2=isl[p[0]][1]===isl[p[1]][1];if(h2===horiz)return false;
+      var c2=between(p[0],p[1]);return c2.some(function(c){return cs.some(function(d){return c[0]===d[0]&&c[1]===d[1]})})})}
+  function deg(i){var s=0;Object.keys(br).forEach(function(k){var p=k.split('-').map(Number);if(p[0]===i||p[1]===i)s+=br[k]});return s}
+  function connected(){var seen={0:1},st=[0];while(st.length){var v=st.pop();Object.keys(br).forEach(function(k){if(!br[k])return;var p=k.split('-').map(Number),w=p[0]===v?p[1]:p[1]===v?p[0]:-1;if(w>=0&&!seen[w]){seen[w]=1;st.push(w)}})}return Object.keys(seen).length===isl.length}
+  var S=60,O=40;
+  function P(i){return[O+isl[i][0]*S,O+isl[i][1]*S]}
+  function draw(){var W=O*2+(N-1)*S;sv.setAttribute('viewBox','0 0 '+W+' '+W);var h='';
+    Object.keys(br).forEach(function(k){if(!br[k])return;var p=k.split('-').map(Number),a=P(p[0]),b=P(p[1]),hz=a[1]===b[1];
+      var offs=br[k]===2?[-6,6]:[0];offs.forEach(function(o){h+='<line x1="'+(a[0]+(hz?0:o))+'" y1="'+(a[1]+(hz?o:0))+'" x2="'+(b[0]+(hz?0:o))+'" y2="'+(b[1]+(hz?o:0))+'" stroke="#c2493a" stroke-width="5" stroke-linecap="round"/>'})});
+    isl.forEach(function(_,i){var p=P(i),d=deg(i),f=d===need[i]?'#FDE5E1':d>need[i]?'#222':'#fff',tc=d>need[i]?'#fff':'#222';
+      h+='<g data-i="'+i+'" style="cursor:pointer"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="22" fill="'+f+'" stroke="'+(sel===i?'#EF6F5E':'#222')+'" stroke-width="'+(sel===i?6:2.5)+'"/><text x="'+p[0]+'" y="'+(p[1]+8)+'" font-size="22" font-weight="800" text-anchor="middle" fill="'+tc+'" pointer-events="none">'+need[i]+'</text></g>'});
+    sv.innerHTML=h}
+  function tap(i){if(done)return;if(sel==null||sel===i){sel=sel===i?null:i;draw();return}
+    var a=sel,b=i,k=key(a,b);
+    if(!between(a,b)){sel=i;draw();return}
+    if(!br[k]&&blocked(a,b)){$('info').textContent='다른 다리와 엇갈려서 놓을 수 없어요';sel=null;draw();return}
+    hist.push([k,br[k]||0]);br[k]=((br[k]||0)+1)%3;sel=null;$('info').textContent='섬을 누른 뒤, 같은 줄의 다른 섬을 누르면 다리가 놓여요.';draw();
+    if(isl.every(function(_,j){return deg(j)===need[j]})&&connected()){done=true;clearInterval(timer);tick();var sec=Math.floor((Date.now()-t0)/1000);
+      $('msg').innerHTML='<div class="win">🎉 성공! 모든 섬이 이어졌어요 · '+$('time').textContent+'</div>';
+      window.liveReport&&liveReport({key:(N===12?0:N===9?1:2)*1e6+sec,label:N+'×'+N+' '+$('time').textContent,win:true})}}
+  function tick(){if(done)return;var s=Math.floor((Date.now()-t0)/1000);$('time').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+  function newGame(){gen();br={};hist=[];sel=null;done=false;$('msg').innerHTML='';t0=Date.now();clearInterval(timer);timer=setInterval(tick,500);tick();draw()}
+  sv.addEventListener('click',function(e){var g=e.target.closest('[data-i]');if(g)tap(+g.dataset.i)});
+  $('undoBtn').onclick=function(){if(done||!hist.length)return;var h=hist.pop();br[h[0]]=h[1];draw()};
+  $('clearBtn').onclick=function(){if(done)return;br={};hist=[];draw()};
+  $('newBtn').onclick=newGame;
+  document.addEventListener('click',function(e){var z=e.target.closest('[data-sz]');if(z){N=+z.dataset.sz;document.querySelectorAll('[data-sz]').forEach(function(x){x.classList.toggle('on',x===z)});newGame()}});
+  newGame();
+  if(location.hash==='#test')window.__bridges={sol:function(){return sol},tap:tap};
+})();
+</script>
+<script type="module">import { setupLive } from "../shared/live.js"; setupLive({ id: "bridges", title: "다리 잇기 퍼즐", bestLabel: "최고 기록", hint: "큰 판·빠른 기록일수록 위 순위예요." });</script>
+</body>
+</html>

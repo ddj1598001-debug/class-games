@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>펜토미노 · 중학교 수학 보드게임</title>
+<link rel="stylesheet" href="../shared/board.css">
+<style>
+.wrap{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.bd{display:grid;gap:2px;background:var(--line);padding:2px;border-radius:8px;touch-action:none;user-select:none}
+.bd div{aspect-ratio:1;background:#fff;border-radius:3px}
+.bd div.gh{background:rgba(239,111,94,.35)}
+.bd div.bad{background:rgba(34,34,34,.35)}
+.tray{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.pc{display:grid;gap:2px;padding:6px;border:2px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.pc.on{border-color:var(--p);background:var(--pl)}
+.pc span{width:13px;height:13px;border-radius:2px}
+.win{text-align:center;padding:14px;border-radius:14px;background:var(--pl);font-weight:800;font-size:1.2rem;margin-top:12px}
+</style>
+</head>
+<body>
+<header><h1>🧩 펜토미노</h1><a href="../#보드게임">← 게임 모음</a></header>
+<main>
+<div class="box row">
+  <b>판</b>
+  <button data-w="3" class="on">5×3 (3조각)</button><button data-w="4">5×4</button><button data-w="5">5×5</button><button data-w="6">5×6</button><button data-w="12">6×10 (12조각 모두)</button>
+  <span style="flex:1"></span>
+  <span class="big" id="time" style="font-size:1.3rem">00:00</span>
+  <button id="newBtn">새 문제</button>
+</div>
+<div class="wrap">
+  <div class="box"><div class="bd" id="bd"></div></div>
+  <div class="box">
+    <div class="row"><button id="rotBtn">↻ 돌리기 (R)</button><button id="flipBtn">⇋ 뒤집기 (F)</button><button id="clearBtn">모두 빼기</button></div>
+    <div class="note" style="margin-top:8px">조각을 고르고 판을 누르면, 조각의 <b>맨 윗줄 왼쪽 칸</b>이 누른 자리에 놓여요. 놓은 조각을 누르면 다시 빠져요.</div>
+    <div class="tray" id="tray"></div>
+    <div id="msg"></div>
+    <details><summary>펜토미노란?</summary>
+      <p class="note">정사각형 5개를 변끼리 붙여 만든 모양을 펜토미노라고 해요. 돌리거나 뒤집어서 같아지는 것을 하나로 보면 모두 12가지가 있어요. 12조각의 넓이를 모두 더하면 60이라서 6×10, 5×12, 4×15, 3×20 직사각형을 채울 수 있어요.</p>
+    </details>
+  </div>
+</div>
+</main>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var SH={F:[[1,0],[2,0],[0,1],[1,1],[1,2]],I:[[0,0],[0,1],[0,2],[0,3],[0,4]],L:[[0,0],[0,1],[0,2],[0,3],[1,3]],N:[[1,0],[1,1],[0,2],[1,2],[0,3]],
+    P:[[0,0],[1,0],[0,1],[1,1],[0,2]],T:[[0,0],[1,0],[2,0],[1,1],[1,2]],U:[[0,0],[2,0],[0,1],[1,1],[2,1]],V:[[0,0],[0,1],[0,2],[1,2],[2,2]],
+    W:[[0,0],[0,1],[1,1],[1,2],[2,2]],X:[[1,0],[0,1],[1,1],[2,1],[1,2]],Y:[[1,0],[0,1],[1,1],[1,2],[1,3]],Z:[[0,0],[1,0],[1,1],[1,2],[2,2]]};
+  var COL={F:'#EF6F5E',I:'#f2a65a',L:'#c2493a',N:'#e88d9c',P:'#b05fa8',T:'#d9a441',U:'#a0522d',V:'#f4978e',W:'#cc6b49',X:'#8a6d3b',Y:'#e5b3a3',Z:'#9c4a6b'};
+  function norm(c){var mx=Math.min.apply(null,c.map(function(p){return p[0]})),my=Math.min.apply(null,c.map(function(p){return p[1]}));return c.map(function(p){return[p[0]-mx,p[1]-my]}).sort(function(a,b){return a[1]-b[1]||a[0]-b[0]})}
+  function rot(c){return norm(c.map(function(p){return[-p[1],p[0]]}))}
+  function flip(c){return norm(c.map(function(p){return[-p[0],p[1]]}))}
+  function orients(c){var o=[],s={},x=norm(c);for(var f=0;f<2;f++){for(var r=0;r<4;r++){var k=JSON.stringify(x);if(!s[k]){s[k]=1;o.push(x)}x=rot(x)}x=flip(x)}return o}
+  var OR={};Object.keys(SH).forEach(function(k){OR[k]=orients(SH[k])});
+  var W,H,pieces,placed,grid,sel=null,cur=null,t0,timer,done,hover=null;
+  function solvable(w,h,ps){var g=new Array(w*h).fill(0),left=ps.slice();
+    function go(){var e=g.indexOf(0);if(e<0)return true;var ex=e%w,ey=(e/w)|0;
+      for(var i=0;i<left.length;i++){var p=left[i];for(var o=0;o<OR[p].length;o++){var c=OR[p][o],ax=ex-c[0][0],ay=ey-c[0][1],ok=true;
+        for(var j=0;j<5;j++){var x=ax+c[j][0],y=ay+c[j][1];if(x<0||y<0||x>=w||y>=h||g[y*w+x]){ok=false;break}}
+        if(!ok)continue;c.forEach(function(q){g[(ay+q[1])*w+ax+q[0]]=1});left.splice(i,1);if(go())return true;left.splice(i,0,p);c.forEach(function(q){g[(ay+q[1])*w+ax+q[0]]=0})}}
+      return false}
+    return go()}
+  function newGame(){var k=+document.querySelector('[data-w].on').dataset.w;
+    if(k===12){W=10;H=6;pieces=Object.keys(SH)}
+    else{W=k;H=5;for(var t=0;t<500;t++){var all=Object.keys(SH).sort(function(){return Math.random()-.5}).slice(0,k);if(solvable(W,H,all)){pieces=all;break}}}
+    placed={};grid=new Array(W*H).fill(null);sel=null;cur=null;done=false;$('msg').innerHTML='';t0=Date.now();clearInterval(timer);timer=setInterval(tick,500);tick();
+    $('bd').style.gridTemplateColumns='repeat('+W+',1fr)';$('bd').style.width='min(92vw,'+(W*52)+'px)';
+    var h='';for(var i=0;i<W*H;i++)h+='<div data-c="'+i+'"></div>';$('bd').innerHTML=h;select(pieces[0]);render()}
+  function tick(){if(done)return;var s=Math.floor((Date.now()-t0)/1000);$('time').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+  function select(p){sel=p;cur=p?OR[p][0]:null;renderTray()}
+  function cellsAt(i){if(!cur)return null;var ax=i%W,ay=(i/W)|0,ox=cur[0][0];return cur.map(function(q){return[ax+q[0]-ox,ay+q[1]]})}
+  function fits(cs){return cs&&cs.every(function(q){return q[0]>=0&&q[1]>=0&&q[0]<W&&q[1]<H&&!grid[q[1]*W+q[0]]})}
+  function render(){var ghost=hover!=null&&sel?cellsAt(hover):null,ok=fits(ghost),gs={};if(ghost)ghost.forEach(function(q){if(q[0]>=0&&q[1]>=0&&q[0]<W&&q[1]<H)gs[q[1]*W+q[0]]=1});
+    document.querySelectorAll('#bd div').forEach(function(d,i){var p=grid[i];d.style.background=p?COL[p]:'';d.className=!p&&gs[i]?(ok?'gh':'bad'):''})}
+  function renderTray(){$('tray').innerHTML=pieces.filter(function(p){return !placed[p]}).map(function(p){var c=p===sel?cur:OR[p][0],w=Math.max.apply(null,c.map(function(q){return q[0]}))+1,h=Math.max.apply(null,c.map(function(q){return q[1]}))+1,m={};c.forEach(function(q){m[q[1]*w+q[0]]=1});
+      var s='';for(var i=0;i<w*h;i++)s+='<span style="background:'+(m[i]?COL[p]:'transparent')+'"></span>';
+      return '<div class="pc'+(p===sel?' on':'')+'" data-p="'+p+'" style="grid-template-columns:repeat('+w+',13px)">'+s+'</div>'}).join('')||'<span class="note">모든 조각을 놓았어요</span>'}
+  function place(i){if(done)return;var p=grid[i];
+    if(p){grid=grid.map(function(x){return x===p?null:x});delete placed[p];select(p);render();return}
+    if(!sel)return;var cs=cellsAt(i);if(!fits(cs))return;cs.forEach(function(q){grid[q[1]*W+q[0]]=sel});placed[sel]=1;
+    var next=pieces.filter(function(x){return !placed[x]})[0]||null;select(next);render();
+    if(grid.every(function(x){return x})){done=true;clearInterval(timer);tick();var sec=Math.floor((Date.now()-t0)/1000);
+      $('msg').innerHTML='<div class="win">🎉 완성! '+H+'×'+W+' · '+$('time').textContent+'</div>';
+      window.liveReport&&liveReport({key:(12-pieces.length)*1e6+sec,label:H+'×'+W+' '+$('time').textContent,win:true})}}
+  var bd=$('bd');
+  bd.addEventListener('pointermove',function(e){var d=document.elementFromPoint(e.clientX,e.clientY);var c=d&&d.dataset&&d.dataset.c;var n=c!=null?+c:null;if(n!==hover){hover=n;render()}});
+  bd.addEventListener('pointerleave',function(){hover=null;render()});
+  bd.addEventListener('click',function(e){var d=e.target.closest('[data-c]');if(d){place(+d.dataset.c);hover=null;render()}});
+  $('tray').addEventListener('click',function(e){var p=e.target.closest('[data-p]');if(p)select(p.dataset.p)});
+  function doRot(){if(cur){cur=rot(cur);renderTray();render()}}function doFlip(){if(cur){cur=flip(cur);renderTray();render()}}
+  $('rotBtn').onclick=doRot;$('flipBtn').onclick=doFlip;
+  document.addEventListener('keydown',function(e){if(e.key==='r'||e.key==='R')doRot();if(e.key==='f'||e.key==='F')doFlip()});
+  $('clearBtn').onclick=function(){if(done)return;grid=grid.map(function(){return null});placed={};select(pieces[0]);render()};
+  $('newBtn').onclick=newGame;
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-w]');if(b){document.querySelectorAll('[data-w]').forEach(function(x){x.classList.toggle('on',x===b)});newGame()}});
+  newGame();
+  if(location.hash==='#test')window.__pento={solve:function(){var res=null,g=new Array(W*H).fill(0),left=pieces.slice(),pl=[];
+    (function go(){var e=g.indexOf(0);if(e<0){res=pl.slice();return true}var ex=e%W,ey=(e/W)|0;for(var i=0;i<left.length;i++){var p=left[i];for(var o=0;o<OR[p].length;o++){var c=OR[p][o],ax=ex-c[0][0],ay=ey-c[0][1],ok=true;for(var j=0;j<5;j++){var x=ax+c[j][0],y=ay+c[j][1];if(x<0||y<0||x>=W||y>=H||g[y*W+x]){ok=false;break}}if(!ok)continue;c.forEach(function(q){g[(ay+q[1])*W+ax+q[0]]=1});left.splice(i,1);pl.push([p,o,ay*W+ax+c[0][0]]);if(go())return true;pl.pop();left.splice(i,0,p);c.forEach(function(q){g[(ay+q[1])*W+ax+q[0]]=0})}}return false})();
+    return res},put:function(p,o,i){sel=p;cur=OR[p][o];place(i)}};
+})();
+</script>
+<script type="module">import { setupLive } from "../shared/live.js"; setupLive({ id: "pentomino", title: "펜토미노", bestLabel: "최고 기록", hint: "조각이 많은 판·빠른 기록일수록 위 순위예요." });</script>
+</body>
+</html>
